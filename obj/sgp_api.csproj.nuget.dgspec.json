@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "/Users/felrichdev/Documents/sgp_api/sgp_api.csproj": {}
+    "/Users/felrichdev/Documents/GitHub/sgp_api/sgp_api.csproj": {}
   },
   "projects": {
-    "/Users/felrichdev/Documents/sgp_api/sgp_api.csproj": {
+    "/Users/felrichdev/Documents/GitHub/sgp_api/sgp_api.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/felrichdev/Documents/sgp_api/sgp_api.csproj",
+        "projectUniqueName": "/Users/felrichdev/Documents/GitHub/sgp_api/sgp_api.csproj",
         "projectName": "sgp_api",
-        "projectPath": "/Users/felrichdev/Documents/sgp_api/sgp_api.csproj",
+        "projectPath": "/Users/felrichdev/Documents/GitHub/sgp_api/sgp_api.csproj",
         "packagesPath": "/Users/felrichdev/.nuget/packages/",
-        "outputPath": "/Users/felrichdev/Documents/sgp_api/obj/",
+        "outputPath": "/Users/felrichdev/Documents/GitHub/sgp_api/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "/Users/felrichdev/.nuget/NuGet/NuGet.Config"
@@ -33,11 +33,6 @@
           "warnAsError": [
             "NU1605"
           ]
-        },
-        "restoreAuditProperties": {
-          "enableAudit": "true",
-          "auditLevel": "low",
-          "auditMode": "direct"
         }
       },
       "frameworks": {
@@ -49,6 +44,8 @@
               "version": "[8.0.3, )"
             },
             "Microsoft.EntityFrameworkCore.Design": {
+              "include": "Runtime, Build, Native, ContentFiles, Analyzers, BuildTransitive",
+              "suppressParent": "All",
               "target": "Package",
               "version": "[8.0.7, )"
             },

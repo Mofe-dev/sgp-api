@@ -1,9 +1,29 @@
+using Microsoft.EntityFrameworkCore;
+
+using sgp_api.Models;
+using sgp_api.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+// Load configuration from appsettings.json
+builder.Configuration.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+                     .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true);
+
+// Add DbContext configuration
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddControllers();
+
+// Add services
+builder.Services.AddScoped<ProductService>();
+builder.Services.AddScoped<PurchaseService>();
+builder.Services.AddScoped<InvoiceServices>();
 
 var app = builder.Build();
 
@@ -15,6 +35,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+// Add this line to map controllers
+app.MapControllers();
 
 var summaries = new[]
 {

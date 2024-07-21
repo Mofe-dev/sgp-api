@@ -1,0 +1,348 @@
+﻿using System;
+using System.Collections.Generic;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+namespace sgp_api.Models;
+
+public partial class ApplicationDbContext : DbContext
+{
+    public ApplicationDbContext()
+    {
+    }
+
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+        : base(options)
+    {
+    }
+
+    public virtual DbSet<Invoice> Invoices { get; set; }
+
+    public virtual DbSet<InvoiceStatus> InvoiceStatuses { get; set; }
+
+    public virtual DbSet<LastSequenceReset> LastSequenceResets { get; set; }
+
+    public virtual DbSet<MeasurementUnit> MeasurementUnits { get; set; }
+
+    public virtual DbSet<Permission> Permissions { get; set; }
+
+    public virtual DbSet<Product> Products { get; set; }
+
+    public virtual DbSet<Provider> Providers { get; set; }
+
+    public virtual DbSet<ProviderProduct> ProviderProducts { get; set; }
+
+    public virtual DbSet<PurchaseOrder> PurchaseOrders { get; set; }
+
+    public virtual DbSet<PurchaseOrderProduct> PurchaseOrderProducts { get; set; }
+
+    public virtual DbSet<PurchaseStatus> PurchaseStatuses { get; set; }
+
+    public virtual DbSet<Role> Roles { get; set; }
+
+
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<Invoice>(entity =>
+        {
+            entity.HasKey(e => e.InvoiceId).HasName("invoices_pkey");
+
+            entity.ToTable("invoices", "sgp");
+
+            entity.Property(e => e.InvoiceId).HasColumnName("invoice_id");
+            entity.Property(e => e.Amount)
+                .HasPrecision(10, 2)
+                .HasColumnName("amount");
+            entity.Property(e => e.Balance)
+                .HasPrecision(10, 2)
+                .HasColumnName("balance");
+            entity.Property(e => e.InvoiceDate).HasColumnName("invoice_date");
+            entity.Property(e => e.InvoiceNumber)
+                .HasMaxLength(50)
+                .HasColumnName("invoice_number");
+            entity.Property(e => e.Notes).HasColumnName("notes");
+            entity.Property(e => e.PurchaseOrderId).HasColumnName("purchase_order_id");
+            entity.Property(e => e.StatusId).HasColumnName("status_id");
+
+            entity.HasOne(d => d.PurchaseOrder).WithMany(p => p.Invoices)
+                .HasForeignKey(d => d.PurchaseOrderId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("invoices_purchase_order_id_fkey");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.Invoices)
+                .HasForeignKey(d => d.StatusId)
+                .HasConstraintName("invoices_status_id_fkey");
+        });
+
+        modelBuilder.Entity<InvoiceStatus>(entity =>
+        {
+            entity.HasKey(e => e.StatusId).HasName("invoice_status_pkey");
+
+            entity.ToTable("invoice_status", "sgp");
+
+            entity.HasIndex(e => e.StatusName, "invoice_status_status_name_key").IsUnique();
+
+            entity.Property(e => e.StatusId).HasColumnName("status_id");
+            entity.Property(e => e.Active)
+                .HasDefaultValue(true)
+                .HasColumnName("active");
+            entity.Property(e => e.StatusName)
+                .HasMaxLength(100)
+                .HasColumnName("status_name");
+        });
+
+        modelBuilder.Entity<LastSequenceReset>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToTable("last_sequence_reset", "sgp");
+
+            entity.Property(e => e.LastResetDate).HasColumnName("last_reset_date");
+        });
+
+        modelBuilder.Entity<MeasurementUnit>(entity =>
+        {
+            entity.HasKey(e => e.UnitId).HasName("measurement_units_pkey");
+
+            entity.ToTable("measurement_units", "sgp");
+
+            entity.HasIndex(e => e.UnitName, "measurement_units_unit_name_key").IsUnique();
+
+            entity.HasIndex(e => e.UnitSymbol, "measurement_units_unit_symbol_key").IsUnique();
+
+            entity.Property(e => e.UnitId).HasColumnName("unit_id");
+            entity.Property(e => e.Active)
+                .HasDefaultValue(true)
+                .HasColumnName("active");
+            entity.Property(e => e.Description)
+                .HasMaxLength(255)
+                .HasColumnName("description");
+            entity.Property(e => e.UnitName)
+                .HasMaxLength(100)
+                .HasColumnName("unit_name");
+            entity.Property(e => e.UnitSymbol)
+                .HasMaxLength(20)
+                .HasColumnName("unit_symbol");
+        });
+
+        modelBuilder.Entity<Permission>(entity =>
+        {
+            entity.HasKey(e => e.PermissionId).HasName("permissions_pkey");
+
+            entity.ToTable("permissions", "sgp");
+
+            entity.HasIndex(e => e.PermissionName, "permissions_permission_name_key").IsUnique();
+
+            entity.Property(e => e.PermissionId).HasColumnName("permission_id");
+            entity.Property(e => e.Active)
+                .HasDefaultValue(true)
+                .HasColumnName("active");
+            entity.Property(e => e.PermissionName)
+                .HasMaxLength(255)
+                .HasColumnName("permission_name");
+        });
+
+        modelBuilder.Entity<Product>(entity =>
+        {
+            entity.HasKey(e => e.ProductId).HasName("products_pkey");
+
+            entity.ToTable("products", "sgp");
+
+            entity.Property(e => e.ProductId).HasColumnName("product_id");
+            entity.Property(e => e.Active)
+                .HasDefaultValue(true)
+                .HasColumnName("active");
+            entity.Property(e => e.Description).HasColumnName("description");
+            entity.Property(e => e.Price)
+                .HasPrecision(10, 2)
+                .HasColumnName("price");
+            entity.Property(e => e.ProductName)
+                .HasMaxLength(255)
+                .HasColumnName("product_name");
+            entity.Property(e => e.UnitId).HasColumnName("unit_id");
+
+            entity.HasOne(d => d.Unit).WithMany(p => p.Products)
+                .HasForeignKey(d => d.UnitId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("products_unit_id_fkey");
+        });
+
+        modelBuilder.Entity<Provider>(entity =>
+        {
+            entity.HasKey(e => e.ProviderId).HasName("providers_pkey");
+
+            entity.ToTable("providers", "sgp");
+
+            entity.Property(e => e.ProviderId).HasColumnName("provider_id");
+            entity.Property(e => e.Active)
+                .HasDefaultValue(true)
+                .HasColumnName("active");
+            entity.Property(e => e.Address)
+                .HasMaxLength(255)
+                .HasColumnName("address");
+            entity.Property(e => e.Phone)
+                .HasMaxLength(100)
+                .HasColumnName("phone");
+            entity.Property(e => e.ProviderName)
+                .HasMaxLength(255)
+                .HasColumnName("provider_name");
+            entity.Property(e => e.Ruc)
+                .HasMaxLength(255)
+                .HasColumnName("ruc");
+        });
+
+        modelBuilder.Entity<ProviderProduct>(entity =>
+        {
+            entity
+                .HasNoKey()
+                .ToTable("provider_products", "sgp");
+
+            entity.Property(e => e.ProductId).HasColumnName("product_id");
+            entity.Property(e => e.ProviderId).HasColumnName("provider_id");
+
+            entity.HasOne(d => d.Product).WithMany()
+                .HasForeignKey(d => d.ProductId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("provider_products_product_id_fkey");
+
+            entity.HasOne(d => d.Provider).WithMany()
+                .HasForeignKey(d => d.ProviderId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("provider_products_provider_id_fkey");
+        });
+
+        modelBuilder.Entity<PurchaseOrder>(entity =>
+        {
+            entity.HasKey(e => e.PurchaseOrderId).HasName("purchase_orders_pkey");
+
+            entity.ToTable("purchase_orders", "sgp");
+
+            entity.HasIndex(e => e.OrderNumber, "purchase_orders_order_number_key").IsUnique();
+
+            entity.Property(e => e.PurchaseOrderId).HasColumnName("purchase_order_id");
+            entity.Property(e => e.Active)
+                .HasDefaultValue(true)
+                .HasColumnName("active");
+            entity.Property(e => e.Amount)
+                .HasPrecision(10, 2)
+                .HasColumnName("amount");
+            entity.Property(e => e.Approved)
+                .HasDefaultValue(false)
+                .HasColumnName("approved");
+            entity.Property(e => e.Notes).HasColumnName("notes");
+            entity.Property(e => e.OrderNumber)
+                .HasMaxLength(50)
+                .HasColumnName("order_number");
+            entity.Property(e => e.ProviderId).HasColumnName("provider_id");
+            entity.Property(e => e.PurchaseDate)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("purchase_date");
+            entity.Property(e => e.StatusId)
+                .HasDefaultValue(2)
+                .HasColumnName("status_id");
+
+            entity.HasOne(d => d.Provider).WithMany(p => p.PurchaseOrders)
+                .HasForeignKey(d => d.ProviderId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("purchase_orders_provider_id_fkey");
+
+            entity.HasOne(d => d.Status).WithMany(p => p.PurchaseOrders)
+                .HasForeignKey(d => d.StatusId)
+                .HasConstraintName("purchase_orders_status_id_fkey");
+        });
+
+        modelBuilder.Entity<PurchaseOrderProduct>(entity =>
+        {
+            entity.HasKey(e => new { e.PurchaseOrderId, e.ProductId }).HasName("purchase_order_products_pkey");
+
+            entity.ToTable("purchase_order_products", "sgp");
+
+            entity.Property(e => e.PurchaseOrderId).HasColumnName("purchase_order_id");
+            entity.Property(e => e.ProductId).HasColumnName("product_id");
+            entity.Property(e => e.Quantity).HasColumnName("quantity");
+
+            entity.HasOne(d => d.Product).WithMany(p => p.PurchaseOrderProducts)
+                .HasForeignKey(d => d.ProductId)
+                .HasConstraintName("purchase_order_products_product_id_fkey");
+
+            entity.HasOne(d => d.PurchaseOrder).WithMany(p => p.PurchaseOrderProducts)
+                .HasForeignKey(d => d.PurchaseOrderId)
+                .HasConstraintName("purchase_order_products_purchase_order_id_fkey");
+        });
+
+        modelBuilder.Entity<PurchaseStatus>(entity =>
+        {
+            entity.HasKey(e => e.StatusId).HasName("purchase_status_pkey");
+
+            entity.ToTable("purchase_status", "sgp");
+
+            entity.HasIndex(e => e.StatusName, "purchase_status_status_name_key").IsUnique();
+
+            entity.Property(e => e.StatusId).HasColumnName("status_id");
+            entity.Property(e => e.Active)
+                .HasDefaultValue(true)
+                .HasColumnName("active");
+            entity.Property(e => e.StatusName)
+                .HasMaxLength(150)
+                .HasColumnName("status_name");
+        });
+
+        modelBuilder.Entity<Role>(entity =>
+        {
+            entity.HasKey(e => e.RoleId).HasName("roles_pkey");
+
+            entity.ToTable("roles", "sgp");
+
+            entity.HasIndex(e => e.RoleName, "roles_role_name_key").IsUnique();
+
+            entity.Property(e => e.RoleId).HasColumnName("role_id");
+            entity.Property(e => e.Active)
+                .HasDefaultValue(true)
+                .HasColumnName("active");
+            entity.Property(e => e.RoleName)
+                .HasMaxLength(255)
+                .HasColumnName("role_name");
+
+            entity.HasMany(d => d.Permissions).WithMany(p => p.Roles)
+                .UsingEntity<Dictionary<string, object>>(
+                    "RolePermission",
+                    r => r.HasOne<Permission>().WithMany()
+                        .HasForeignKey("PermissionId")
+                        .HasConstraintName("role_permissions_permission_id_fkey"),
+                    l => l.HasOne<Role>().WithMany()
+                        .HasForeignKey("RoleId")
+                        .HasConstraintName("role_permissions_role_id_fkey"),
+                    j =>
+                    {
+                        j.HasKey("RoleId", "PermissionId").HasName("role_permissions_pkey");
+                        j.ToTable("role_permissions", "sgp");
+                        j.IndexerProperty<int>("RoleId").HasColumnName("role_id");
+                        j.IndexerProperty<int>("PermissionId").HasColumnName("permission_id");
+                    });
+        });
+        modelBuilder.HasSequence("order_seq", "sgp");
+
+        // Configurar conversiones para DateTime
+        /*
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            foreach (var property in entityType.GetProperties())
+            {
+                if (property.ClrType == typeof(DateTime) || property.ClrType == typeof(DateTime?))
+                {
+                    property.SetValueConverter(new ValueConverter<DateTime, DateTime>(
+                        v => DateTime.SpecifyKind(v, DateTimeKind.Unspecified),
+                        v => v
+                    ));
+                }
+            }
+        }
+        */
+
+        OnModelCreatingPartial(modelBuilder);
+    }
+
+    partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
+}
