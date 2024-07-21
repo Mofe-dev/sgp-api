@@ -15,7 +15,7 @@ public partial class Provider
 
     public string Phone { get; set; } = null!;
 
-    public bool? Active { get; set; } = true;
+    public bool? Active { get; set; }
 
     public virtual ICollection<PurchaseOrder> PurchaseOrders { get; set; } = new List<PurchaseOrder>();
 }

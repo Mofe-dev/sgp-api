@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace sgp_api.Models;
 
@@ -41,7 +40,6 @@ public partial class ApplicationDbContext : DbContext
     public virtual DbSet<Role> Roles { get; set; }
 
 
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Invoice>(entity =>
@@ -50,14 +48,19 @@ public partial class ApplicationDbContext : DbContext
 
             entity.ToTable("invoices", "sgp");
 
-            entity.Property(e => e.InvoiceId).HasColumnName("invoice_id");
+            entity.Property(e => e.InvoiceId)
+                .HasDefaultValueSql("nextval('invoices_invoice_id_seq'::regclass)")
+                .HasColumnName("invoice_id");
             entity.Property(e => e.Amount)
                 .HasPrecision(10, 2)
                 .HasColumnName("amount");
             entity.Property(e => e.Balance)
                 .HasPrecision(10, 2)
                 .HasColumnName("balance");
-            entity.Property(e => e.InvoiceDate).HasColumnName("invoice_date");
+            entity.Property(e => e.InvoiceDate)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("invoice_date");
             entity.Property(e => e.InvoiceNumber)
                 .HasMaxLength(50)
                 .HasColumnName("invoice_number");
@@ -83,7 +86,9 @@ public partial class ApplicationDbContext : DbContext
 
             entity.HasIndex(e => e.StatusName, "invoice_status_status_name_key").IsUnique();
 
-            entity.Property(e => e.StatusId).HasColumnName("status_id");
+            entity.Property(e => e.StatusId)
+                .HasDefaultValueSql("nextval('invoice_status_status_id_seq'::regclass)")
+                .HasColumnName("status_id");
             entity.Property(e => e.Active)
                 .HasDefaultValue(true)
                 .HasColumnName("active");
@@ -111,7 +116,9 @@ public partial class ApplicationDbContext : DbContext
 
             entity.HasIndex(e => e.UnitSymbol, "measurement_units_unit_symbol_key").IsUnique();
 
-            entity.Property(e => e.UnitId).HasColumnName("unit_id");
+            entity.Property(e => e.UnitId)
+                .HasDefaultValueSql("nextval('measurement_units_unit_id_seq'::regclass)")
+                .HasColumnName("unit_id");
             entity.Property(e => e.Active)
                 .HasDefaultValue(true)
                 .HasColumnName("active");
@@ -134,7 +141,9 @@ public partial class ApplicationDbContext : DbContext
 
             entity.HasIndex(e => e.PermissionName, "permissions_permission_name_key").IsUnique();
 
-            entity.Property(e => e.PermissionId).HasColumnName("permission_id");
+            entity.Property(e => e.PermissionId)
+                .HasDefaultValueSql("nextval('permissions_permission_id_seq'::regclass)")
+                .HasColumnName("permission_id");
             entity.Property(e => e.Active)
                 .HasDefaultValue(true)
                 .HasColumnName("active");
@@ -149,7 +158,9 @@ public partial class ApplicationDbContext : DbContext
 
             entity.ToTable("products", "sgp");
 
-            entity.Property(e => e.ProductId).HasColumnName("product_id");
+            entity.Property(e => e.ProductId)
+                .HasDefaultValueSql("nextval('products_product_id_seq'::regclass)")
+                .HasColumnName("product_id");
             entity.Property(e => e.Active)
                 .HasDefaultValue(true)
                 .HasColumnName("active");
@@ -174,7 +185,9 @@ public partial class ApplicationDbContext : DbContext
 
             entity.ToTable("providers", "sgp");
 
-            entity.Property(e => e.ProviderId).HasColumnName("provider_id");
+            entity.Property(e => e.ProviderId)
+                .HasDefaultValueSql("nextval('providers_provider_id_seq'::regclass)")
+                .HasColumnName("provider_id");
             entity.Property(e => e.Active)
                 .HasDefaultValue(true)
                 .HasColumnName("active");
@@ -220,7 +233,9 @@ public partial class ApplicationDbContext : DbContext
 
             entity.HasIndex(e => e.OrderNumber, "purchase_orders_order_number_key").IsUnique();
 
-            entity.Property(e => e.PurchaseOrderId).HasColumnName("purchase_order_id");
+            entity.Property(e => e.PurchaseOrderId)
+                .HasDefaultValueSql("nextval('purchase_orders_purchase_order_id_seq'::regclass)")
+                .HasColumnName("purchase_order_id");
             entity.Property(e => e.Active)
                 .HasDefaultValue(true)
                 .HasColumnName("active");
@@ -280,7 +295,9 @@ public partial class ApplicationDbContext : DbContext
 
             entity.HasIndex(e => e.StatusName, "purchase_status_status_name_key").IsUnique();
 
-            entity.Property(e => e.StatusId).HasColumnName("status_id");
+            entity.Property(e => e.StatusId)
+                .HasDefaultValueSql("nextval('purchase_status_status_id_seq'::regclass)")
+                .HasColumnName("status_id");
             entity.Property(e => e.Active)
                 .HasDefaultValue(true)
                 .HasColumnName("active");
@@ -297,7 +314,9 @@ public partial class ApplicationDbContext : DbContext
 
             entity.HasIndex(e => e.RoleName, "roles_role_name_key").IsUnique();
 
-            entity.Property(e => e.RoleId).HasColumnName("role_id");
+            entity.Property(e => e.RoleId)
+                .HasDefaultValueSql("nextval('roles_role_id_seq'::regclass)")
+                .HasColumnName("role_id");
             entity.Property(e => e.Active)
                 .HasDefaultValue(true)
                 .HasColumnName("active");
@@ -323,23 +342,6 @@ public partial class ApplicationDbContext : DbContext
                     });
         });
         modelBuilder.HasSequence("order_seq", "sgp");
-
-        // Configurar conversiones para DateTime
-        /*
-        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
-        {
-            foreach (var property in entityType.GetProperties())
-            {
-                if (property.ClrType == typeof(DateTime) || property.ClrType == typeof(DateTime?))
-                {
-                    property.SetValueConverter(new ValueConverter<DateTime, DateTime>(
-                        v => DateTime.SpecifyKind(v, DateTimeKind.Unspecified),
-                        v => v
-                    ));
-                }
-            }
-        }
-        */
 
         OnModelCreatingPartial(modelBuilder);
     }

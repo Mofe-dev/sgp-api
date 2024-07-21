@@ -15,7 +15,7 @@ public partial class Product
 
     public int? UnitId { get; set; }
 
-    public bool? Active { get; set; } = true;
+    public bool? Active { get; set; }
 
     public virtual ICollection<PurchaseOrderProduct> PurchaseOrderProducts { get; set; } = new List<PurchaseOrderProduct>();
 
