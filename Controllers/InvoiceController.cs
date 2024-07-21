@@ -7,7 +7,7 @@ using sgp_api.DTO;
 
 namespace sgp_api.Controllers
 {
-    [Route("api")]
+    [Route("api/[controller]")]
     [ApiController]
     public class InvoiceController: ControllerBase
 	{

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("sgp_api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8d0990d20894fce0c8445c787aac68479920df6f")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+43ac83be6df655dad53a2e32b5e2348778548045")]
 [assembly: System.Reflection.AssemblyProductAttribute("sgp_api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("sgp_api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
