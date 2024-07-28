@@ -1,9 +1,12 @@
 using Microsoft.EntityFrameworkCore;
-
+using OfficeOpenXml;
 using sgp_api.Models;
 using sgp_api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Configura la licencia de EPPlus
+ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
 
 // Add services to the container.
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
@@ -20,10 +23,23 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddControllers();
 
+// Add CORS
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("CorsPolicy", builder =>
+    {
+        builder.AllowAnyMethod().AllowAnyHeader().AllowCredentials().SetIsOriginAllowed(host => true);
+    });
+});
+
+
 // Add services
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<PurchaseService>();
 builder.Services.AddScoped<InvoiceServices>();
+builder.Services.AddScoped<IGraphService, GraphService>();
+builder.Services.AddScoped<IEmailService,EmailService>();
+builder.Services.AddSingleton<BlobService>();
 
 var app = builder.Build();
 
@@ -38,29 +54,6 @@ app.UseHttpsRedirection();
 // Add this line to map controllers
 app.MapControllers();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast")
-.WithOpenApi();
+app.UseCors("CorsPolicy");
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}

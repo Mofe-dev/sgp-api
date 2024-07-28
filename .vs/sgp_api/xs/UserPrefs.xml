@@ -1,34 +1,36 @@
 ﻿<Properties StartupConfiguration="{1281E185-FAA2-40EA-AFD3-503C5EBA1F94}|http">
-  <MonoDevelop.Ide.ItemProperties.sgp__api PreferredExecutionTarget="/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app" />
-  <MonoDevelop.Ide.Workspace ActiveConfiguration="Debug" />
-  <Debugger.DebugSourceFolders />
-  <MonoDevelop.Ide.Workbench ActiveDocument="Controllers/ProviderController.cs">
+  <MultiItemStartupConfigurations />
+  <MonoDevelop.Ide.DebuggingService.PinnedWatches />
+  <MonoDevelop.Ide.Workbench ActiveDocument="Controllers/UsersController.cs">
     <Files>
-      <File FileName="scaffold.sh" Line="4" Column="1" />
-      <File FileName="Program.cs" Line="2" Column="1" />
-      <File FileName="Models/ProviderProduct.cs" />
-      <File FileName="Models/Invoice.cs" Line="6" Column="29" />
-      <File FileName="Models/InvoiceStatus.cs" Line="20" Column="1" />
-      <File FileName="Models/ApplicationDbContext.cs" Line="42" Column="1" />
-      <File FileName="Controllers/ProviderController.cs" Line="20" Column="1" />
+      <File FileName="Services/GraphService.cs" Line="19" Column="46" />
+      <File FileName="Controllers/UsersController.cs" Line="43" Column="105" />
+      <File FileName="Services/EmailService.cs" Line="19" Column="10" />
+      <File FileName="appsettings.json" Line="18" Column="24" />
+      <File FileName="Program.cs" Line="39" Column="47" />
+      <File FileName="Controllers/ProductController.cs" Line="28" Column="40" />
     </Files>
     <Pads>
       <Pad Id="ProjectPad">
         <State name="__root__">
           <Node name="sgp_api">
             <Node name="sgp_api">
-              <Node name="Controllers" expanded="True" />
-              <Node name="Data" expanded="True" />
-              <Node name="Models" expanded="True" />
-              <Node name="appsettings.json" expanded="True" />
+              <Node name="Dependencies" expanded="True">
+                <Node name="PackageDependencies" expanded="True" />
+              </Node>
+              <Node name="Controllers">
+                <Node name="UsersController.cs" selected="True" />
+              </Node>
+              <Node name="Services" expanded="True" />
             </Node>
           </Node>
         </State>
       </Pad>
     </Pads>
   </MonoDevelop.Ide.Workbench>
-  <MonoDevelop.Ide.DebuggingService.PinnedWatches />
-  <MultiItemStartupConfigurations />
+  <Debugger.DebugSourceFolders />
+  <MonoDevelop.Ide.Workspace ActiveConfiguration="Debug" />
+  <MonoDevelop.Ide.ItemProperties.sgp__api PreferredExecutionTarget="/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app" />
   <MonoDevelop.Ide.DebuggingService.Breakpoints>
     <BreakpointStore />
   </MonoDevelop.Ide.DebuggingService.Breakpoints>

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using sgp_api.Models;
 using sgp_api.DTO;
 using sgp_api.Services;
+using Microsoft.Graph.Models;
 
 namespace sgp_api.Controllers
 {
@@ -14,12 +15,18 @@ namespace sgp_api.Controllers
         private readonly ApplicationDbContext _context;
         private readonly ILogger<ProductController> _logger;
         private readonly ProductService _productService;
+        private readonly BlobService _blobService;
 
-        public ProductController(ApplicationDbContext context, ILogger<ProductController> logger, ProductService productService)
+        public ProductController(
+            ApplicationDbContext context, ILogger<ProductController> logger,
+            ProductService productService, BlobService blobService
+            )
         {
             _context = context;
             _logger = logger;
             _productService = productService;
+            _blobService = blobService;
+            
         }
 
         // GET: api/First
@@ -65,6 +72,7 @@ namespace sgp_api.Controllers
             await _context.SaveChangesAsync();
 
             _logger.LogInformation($"Product created with id={product.ProductId}");
+
             return CreatedAtAction(nameof(GetProduct), new { id = product.ProductId }, product);
         }
 
@@ -129,6 +137,35 @@ namespace sgp_api.Controllers
             var updatedProduct = await _context.Products.FindAsync(id);
 
             return Ok(updatedProduct);
+        }
+
+        [Route("UploadImage")]
+        [HttpPost]
+        public async Task<IActionResult> UploadImage([FromForm] List<IFormFile> files)
+        {
+            if (files == null || files.Count == 0)
+                return BadRequest("No files selected");
+
+            var uploadedUrls = new List<string>();
+
+            foreach (var file in files)
+            {
+                if (file.Length == 0)
+                    continue;
+
+                var fileName = Guid.NewGuid().ToString() + Path.GetExtension(file.FileName);
+                var contentType = file.ContentType;
+
+                using var stream = new MemoryStream();
+                await file.CopyToAsync(stream);
+                stream.Position = 0;
+                var containerName = "images";
+                var directoryName = "products";
+                var blobUrl = await _blobService.UploadBlobAsync(stream, fileName, contentType, containerName, directoryName);
+                uploadedUrls.Add(blobUrl);
+            }
+
+            return Ok(new { Urls = uploadedUrls });
         }
 
         private bool ProductExists(int id)
