@@ -18,7 +18,7 @@ namespace sgp_api.Controllers
         }
 
         [HttpGet]
-        [Route("users")]
+        [Route("getUsers")]
         public async Task<IActionResult> GetUsers()
         {
             var users = await _graphService.GetUsersAsync();
