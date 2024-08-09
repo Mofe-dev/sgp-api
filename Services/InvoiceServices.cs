@@ -14,9 +14,12 @@ namespace sgp_api.Services
             _context = context;
         }
 
-        public async Task<List<Invoice>> SearchInvoiceAsync(SearchInvoiceDto searchDto)
+        public async Task<List<InvoiceDto>> SearchInvoiceAsync(SearchInvoiceDto searchDto)
         {
-            var query = _context.Invoices.AsQueryable();
+            var query = _context.Invoices
+                .Include(i => i.PurchaseOrder)
+                .Include(i => i.Status)
+                .AsQueryable();
 
             var filters = new List<Expression<Func<Invoice, bool>>>();
 
@@ -30,7 +33,21 @@ namespace sgp_api.Services
                 query = query.Where(filter);
             }
 
-            return await query.ToListAsync();
+            return await query.Select(i => new InvoiceDto
+            {
+                InvoiceId = i.InvoiceId,
+                PurchaseOrderId = i.PurchaseOrderId,
+                InvoiceDate = i.InvoiceDate,
+                Amount = i.Amount,
+                Balance = i.Balance,
+                StatusId = i.StatusId,
+                Notes = i.Notes,
+                InvoiceNumber = i.InvoiceNumber,
+                OrderNumber = i.PurchaseOrder != null ? i.PurchaseOrder.OrderNumber : null,
+                StatusName = i.Status != null ? i.Status.StatusName : null
+
+
+            }).ToListAsync();
         }
     }
 }

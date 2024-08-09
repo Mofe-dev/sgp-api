@@ -7,5 +7,21 @@ namespace sgp_api.DTO
         public int? StatusId { get; set; }
         public string? InvoiceNumber { get; set; }
     }
+
+    public class InvoiceDto
+    {
+        public int InvoiceId { get; set; }
+        public int? PurchaseOrderId { get; set; }
+        public DateTime InvoiceDate { get; set; }
+        public decimal Amount { get; set; }
+        public decimal Balance { get; set; }
+        public int? StatusId { get; set; }
+        public string? Notes { get; set; }
+        public string? InvoiceNumber { get; set; }
+        public string? OrderNumber { get; set; }
+        public string? StatusName { get; set; }
+    }
+
+   
 }
 

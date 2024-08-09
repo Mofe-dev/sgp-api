@@ -1,3 +1,0 @@
-﻿<Project>
-  <Import Project="../build/sgp_api.props" />
-</Project>
