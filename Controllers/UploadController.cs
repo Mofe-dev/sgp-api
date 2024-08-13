@@ -102,9 +102,7 @@ namespace sgp_api.Controllers
                         var record = new Product
                         {
                             ProductName = productName,
-                            Description = description,
-                            Price = price,
-                            UnitId = unitId
+                            Description = description
                         };
 
                         var validationResults = new List<ValidationResult>();
@@ -125,8 +123,6 @@ namespace sgp_api.Controllers
                         var cmd = new NpgsqlCommand(query, conn);
                         cmd.Parameters.AddWithValue("Column1", record.ProductName);
                         cmd.Parameters.AddWithValue("Column2", record.Description);
-                        cmd.Parameters.AddWithValue("Column3", record.Price);
-                        cmd.Parameters.AddWithValue("Column4", record.UnitId);
 
                         await cmd.ExecuteNonQueryAsync();
                     }

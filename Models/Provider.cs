@@ -17,5 +17,7 @@ public partial class Provider
 
     public bool? Active { get; set; }
 
+    public virtual ICollection<ProviderProduct> ProviderProducts { get; set; } = new List<ProviderProduct>();
+
     public virtual ICollection<PurchaseOrder> PurchaseOrders { get; set; } = new List<PurchaseOrder>();
 }

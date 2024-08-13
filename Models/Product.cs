@@ -11,13 +11,9 @@ public partial class Product
 
     public string? Description { get; set; }
 
-    public decimal Price { get; set; }
-
-    public int? UnitId { get; set; }
-
     public bool? Active { get; set; }
 
-    public virtual ICollection<PurchaseOrderProduct> PurchaseOrderProducts { get; set; } = new List<PurchaseOrderProduct>();
+    public virtual ICollection<ProviderProduct> ProviderProducts { get; set; } = new List<ProviderProduct>();
 
-    public virtual MeasurementUnit? Unit { get; set; }
+    public virtual ICollection<PurchaseOrderProduct> PurchaseOrderProducts { get; set; } = new List<PurchaseOrderProduct>();
 }

@@ -13,7 +13,6 @@ namespace sgp_api.Controllers
 	{
 		private readonly ApplicationDbContext _context;
 		private readonly PurchaseService _purchaseService;
-
 		public PurchaseController(ApplicationDbContext context, PurchaseService purchaseService)
 		{
 			_context = context;

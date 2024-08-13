@@ -1,7 +1,9 @@
 ﻿using System;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using sgp_api.DTO;
 using sgp_api.Models;
+using sgp_api.Services;
 
 namespace sgp_api.Controllers
 {
@@ -10,12 +12,24 @@ namespace sgp_api.Controllers
     public class ProviderController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
+        private readonly ProviderServices _providerServices;
         private readonly ILogger<ProviderController> _logger;
 
-        public ProviderController(ApplicationDbContext context, ILogger<ProviderController> logger)
+        public ProviderController(ApplicationDbContext context, ProviderServices providerServices, ILogger<ProviderController> logger)
         {
             _context = context;
             _logger = logger;
+            _providerServices = providerServices;
+        }
+
+        [Route("Search")]
+        [HttpPost]
+        public async Task<ActionResult<IEnumerable<Provider>>> SearchProviders([FromBody] SearchProviderDto searchDto)
+        {
+            var providers = await _providerServices.SearchProvidersAsync(searchDto);
+
+            return Ok(providers);
+
         }
 
         // GET: api/First

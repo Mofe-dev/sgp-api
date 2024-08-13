@@ -1,6 +1,7 @@
 ﻿using sgp_api.Models;
 using sgp_api.DTO;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 
 namespace sgp_api.Services
 {
@@ -17,16 +18,43 @@ namespace sgp_api.Services
 		public async Task<List<ProductDto>> GetProductsAsync()
 		{
 			return await  _context.Products
-                                 .Include(p => p.Unit)
                                  .Select(p => new ProductDto
                                  {
                                      ProductId = p.ProductId,
                                      ProductName = p.ProductName,
                                      Description = p.Description,
-                                     Price = p.Price,
-                                     UnitName = p.Unit.UnitName
+									 Active = p.Active
+									 
                                  })
                                  .ToListAsync();
+        }
+
+
+        public async Task<List<ProductDto>> SearchProductsAsync(SearchProductDto searchDto)
+        {
+            var query = _context.Products
+                .AsQueryable();
+
+            var filters = new List<Expression<Func<Product, bool>>>();
+
+            if (!string.IsNullOrEmpty(searchDto.SearchText))
+            {
+                var searchTextLower = searchDto.SearchText.ToLower();
+                filters.Add(po => po.ProductName.ToLower().Contains(searchTextLower) || po.Description.ToLower().Contains(searchTextLower));
+            }
+
+            foreach (var filter in filters)
+            {
+                query = query.Where(filter);
+            }
+
+            return await query.Select(i => new ProductDto
+            {
+                ProductId = i.ProductId,
+                ProductName = i.ProductName,
+                Description = i.Description,
+                Active = i.Active
+            }).ToListAsync();
         }
 
 

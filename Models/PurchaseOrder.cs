@@ -7,7 +7,7 @@ public partial class PurchaseOrder
 {
     public int PurchaseOrderId { get; set; }
 
-    public DateTime PurchaseDate { get; set; }
+    public DateTime? PurchaseDate { get; set; }
 
     public decimal Amount { get; set; }
 

@@ -12,7 +12,7 @@ namespace sgp_api.DTO
     public class PurchaseDto
     {
         public int? PurchaseOrderId { get; set; }
-        public DateTime PurchaseDate { get; set; }
+        public DateTime? PurchaseDate { get; set; }
         public decimal Amount { get; set; }
         public int? StatusId { get; set; }
         public string? Notes { get; set; }

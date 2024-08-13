@@ -29,6 +29,16 @@ namespace sgp_api.Controllers
             
         }
 
+        [Route("Search")]
+        [HttpPost]
+        public async Task<ActionResult<IEnumerable<Product>>> SearchProducts([FromBody] SearchProductDto searchDto)
+        {
+            var providers = await _productService.SearchProductsAsync(searchDto);
+
+            return Ok(providers);
+
+        }
+
         // GET: api/First
         [HttpGet]
         public async Task<ActionResult<IEnumerable<ProductDto>>> Get()

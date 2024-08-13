@@ -37,6 +37,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<PurchaseService>();
 builder.Services.AddScoped<InvoiceServices>();
+builder.Services.AddScoped<ProviderServices>();
 builder.Services.AddScoped<IGraphService, GraphService>();
 builder.Services.AddScoped<IEmailService,EmailService>();
 builder.Services.AddSingleton<BlobService>();
