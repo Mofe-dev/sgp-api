@@ -58,6 +58,18 @@ namespace sgp_api.Controllers
             return provider;
         }
 
+        
+        [HttpGet("{id}/Products")]
+        public async Task<IActionResult> GetProviderWithProducts(int id)
+        {
+            var providerWithProducts = await _providerServices.GetProviderWithProductsAsync(id);
+            if (providerWithProducts == null)
+            {
+                return NotFound();
+            }
+            return Ok(providerWithProducts);
+        }
+
         // POST: api/First
         [HttpPost]
         public async Task<ActionResult<Provider>> PostProvider(Provider provider)

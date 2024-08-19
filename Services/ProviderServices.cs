@@ -43,6 +43,35 @@ namespace sgp_api.Services
             }).ToListAsync();
         }
 
+        public async Task<ProviderWithProductsDto?> GetProviderWithProductsAsync(int providerId)
+        {
+            var provider = await _context.Providers
+                .Include(p => p.ProviderProducts)
+                    .ThenInclude(pp => pp.Product)
+                .Include(p => p.ProviderProducts)
+                    .ThenInclude(pp => pp.MeasurementUnit)
+                .Where(p => p.ProviderId == providerId)
+                .Select(p => new ProviderWithProductsDto
+                {
+                    ProviderId = p.ProviderId,
+                    ProviderName = p.ProviderName,
+                    Ruc = p.Ruc,
+                    Address = p.Address,
+                    Phone = p.Phone,
+                    Active = p.Active,
+                    Products = p.ProviderProducts.Select(r => new ProviderProductDto
+                    {
+                        ProductId = r.ProductId ?? 0,
+                        ProductName = r.Product.ProductName,
+                        Price = r.Price,
+                        UnitName = r.MeasurementUnit.UnitName
+                    }).ToList()
+                })
+                .FirstOrDefaultAsync();
+
+            return provider;
+        }
+
     }
 }
 

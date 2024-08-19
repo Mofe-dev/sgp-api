@@ -39,9 +39,6 @@ public partial class ApplicationDbContext : DbContext
 
     public virtual DbSet<Role> Roles { get; set; }
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
-        => optionsBuilder.UseNpgsql("Host=localhost;Database=sgp_dev;Username=felrichdev;Password=felrichdev.");
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -208,22 +205,35 @@ public partial class ApplicationDbContext : DbContext
             entity.Property(e => e.ProviderProductId)
                 .HasDefaultValueSql("nextval('provider_products_provider_product_id_seq'::regclass)")
                 .HasColumnName("provider_product_id");
+
             entity.Property(e => e.Price)
                 .HasPrecision(10, 2)
                 .HasColumnName("price");
+
             entity.Property(e => e.ProductId).HasColumnName("product_id");
             entity.Property(e => e.ProviderId).HasColumnName("provider_id");
             entity.Property(e => e.UnitId).HasColumnName("unit_id");
 
-            entity.HasOne(d => d.Product).WithMany(p => p.ProviderProducts)
+            // Relación con Product
+            entity.HasOne(d => d.Product)
+                .WithMany(p => p.ProviderProducts)
                 .HasForeignKey(d => d.ProductId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("provider_products_product_id_fkey");
 
-            entity.HasOne(d => d.Provider).WithMany(p => p.ProviderProducts)
+            // Relación con Provider
+            entity.HasOne(d => d.Provider)
+                .WithMany(p => p.ProviderProducts)
                 .HasForeignKey(d => d.ProviderId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("provider_products_provider_id_fkey");
+
+            // Relación con MeasurementUnit
+            entity.HasOne(d => d.MeasurementUnit)
+                .WithMany()  // Sin relación inversa en MeasurementUnit
+                .HasForeignKey(d => d.UnitId)
+                .OnDelete(DeleteBehavior.Restrict)  // Puedes cambiar el comportamiento de eliminación si es necesario
+                .HasConstraintName("provider_products_unit_id_fkey");
         });
 
         modelBuilder.Entity<PurchaseOrder>(entity =>
