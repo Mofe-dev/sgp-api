@@ -14,4 +14,6 @@ public partial class MeasurementUnit
     public string? Description { get; set; }
 
     public bool? Active { get; set; }
+
+    public virtual ICollection<ProviderProduct> ProviderProducts { get; set; } = new List<ProviderProduct>();
 }

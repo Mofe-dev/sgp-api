@@ -19,5 +19,5 @@ public partial class ProviderProduct
 
     public virtual Provider? Provider { get; set; }
 
-    public virtual MeasurementUnit? MeasurementUnit { get; set; }
+    public virtual MeasurementUnit? Unit { get; set; }
 }

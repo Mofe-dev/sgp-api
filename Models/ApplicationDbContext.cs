@@ -205,34 +205,26 @@ public partial class ApplicationDbContext : DbContext
             entity.Property(e => e.ProviderProductId)
                 .HasDefaultValueSql("nextval('provider_products_provider_product_id_seq'::regclass)")
                 .HasColumnName("provider_product_id");
-
             entity.Property(e => e.Price)
                 .HasPrecision(10, 2)
                 .HasColumnName("price");
-
             entity.Property(e => e.ProductId).HasColumnName("product_id");
             entity.Property(e => e.ProviderId).HasColumnName("provider_id");
             entity.Property(e => e.UnitId).HasColumnName("unit_id");
 
-            // Relación con Product
-            entity.HasOne(d => d.Product)
-                .WithMany(p => p.ProviderProducts)
+            entity.HasOne(d => d.Product).WithMany(p => p.ProviderProducts)
                 .HasForeignKey(d => d.ProductId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("provider_products_product_id_fkey");
 
-            // Relación con Provider
-            entity.HasOne(d => d.Provider)
-                .WithMany(p => p.ProviderProducts)
+            entity.HasOne(d => d.Provider).WithMany(p => p.ProviderProducts)
                 .HasForeignKey(d => d.ProviderId)
                 .OnDelete(DeleteBehavior.Cascade)
                 .HasConstraintName("provider_products_provider_id_fkey");
 
-            // Relación con MeasurementUnit
-            entity.HasOne(d => d.MeasurementUnit)
-                .WithMany()  // Sin relación inversa en MeasurementUnit
+            entity.HasOne(d => d.Unit).WithMany(p => p.ProviderProducts)
                 .HasForeignKey(d => d.UnitId)
-                .OnDelete(DeleteBehavior.Restrict)  // Puedes cambiar el comportamiento de eliminación si es necesario
+                .OnDelete(DeleteBehavior.Restrict)
                 .HasConstraintName("provider_products_unit_id_fkey");
         });
 

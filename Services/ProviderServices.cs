@@ -49,7 +49,7 @@ namespace sgp_api.Services
                 .Include(p => p.ProviderProducts)
                     .ThenInclude(pp => pp.Product)
                 .Include(p => p.ProviderProducts)
-                    .ThenInclude(pp => pp.MeasurementUnit)
+                    .ThenInclude(pp => pp.Unit)
                 .Where(p => p.ProviderId == providerId)
                 .Select(p => new ProviderWithProductsDto
                 {
@@ -64,7 +64,7 @@ namespace sgp_api.Services
                         ProductId = r.ProductId ?? 0,
                         ProductName = r.Product.ProductName,
                         Price = r.Price,
-                        UnitName = r.MeasurementUnit.UnitName
+                        UnitName = r.Unit.UnitName
                     }).ToList()
                 })
                 .FirstOrDefaultAsync();
