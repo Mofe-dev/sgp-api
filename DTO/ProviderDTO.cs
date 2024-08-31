@@ -39,5 +39,11 @@ namespace sgp_api.DTO
         public string? UnitName { get; set; } // Assuming UnitName is the name of the MeasurementUnit
     }
 
+    public class ProviderProductRequestDto
+    {
+        public int ProviderId { get; set; }
+        public List<ProviderProductDto> Products { get; set; } = new List<ProviderProductDto>();
+    }
+
 }
 

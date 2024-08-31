@@ -27,6 +27,8 @@ public partial class ApplicationDbContext : DbContext
 
     public virtual DbSet<Product> Products { get; set; }
 
+    public virtual DbSet<Productimage> Productimages { get; set; }
+
     public virtual DbSet<Provider> Providers { get; set; }
 
     public virtual DbSet<ProviderProduct> ProviderProducts { get; set; }
@@ -39,6 +41,7 @@ public partial class ApplicationDbContext : DbContext
 
     public virtual DbSet<Role> Roles { get; set; }
 
+    
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -168,6 +171,25 @@ public partial class ApplicationDbContext : DbContext
             entity.Property(e => e.ProductName)
                 .HasMaxLength(255)
                 .HasColumnName("product_name");
+        });
+
+        modelBuilder.Entity<Productimage>(entity =>
+        {
+            entity.HasKey(e => e.Productimageid).HasName("productimages_pkey");
+
+            entity.ToTable("productimages", "sgp");
+
+            entity.HasIndex(e => e.Productid, "idx_productimages_productid");
+
+            entity.Property(e => e.Productimageid)
+                .HasDefaultValueSql("nextval('productimages_productimageid_seq'::regclass)")
+                .HasColumnName("productimageid");
+            entity.Property(e => e.Imageurl).HasColumnName("imageurl");
+            entity.Property(e => e.Productid).HasColumnName("productid");
+
+            entity.HasOne(d => d.Product).WithMany(p => p.Productimages)
+                .HasForeignKey(d => d.Productid)
+                .HasConstraintName("fk_product");
         });
 
         modelBuilder.Entity<Provider>(entity =>

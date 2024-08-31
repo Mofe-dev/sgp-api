@@ -75,15 +75,57 @@ namespace sgp_api.Controllers
 
         // POST: api/First
         [HttpPost]
-        public async Task<ActionResult<Product>> PostProduct(Product product)
+        public async Task<ActionResult<ProductDto>> PostProduct([FromForm] CreateProductDto productDto)
         {
-            _logger.LogInformation("Executing PostProduct() method");
+            var product = new Product
+            {
+                ProductName = productDto.ProductName,
+                Description = productDto.Description,
+                Active = productDto.Active
+            };
+
             _context.Products.Add(product);
             await _context.SaveChangesAsync();
 
-            _logger.LogInformation($"Product created with id={product.ProductId}");
+            List<string> imageUrls = new List<string>();
 
-            return CreatedAtAction(nameof(GetProduct), new { id = product.ProductId }, product);
+            if (productDto.Images != null && productDto.Images.Count > 0)
+            {
+                foreach (var image in productDto.Images)
+                {
+                    using (var stream = image.OpenReadStream())
+                    {
+                        var imageUrl = await _blobService.UploadBlobAsync(
+                            stream,
+                            image.FileName,
+                            image.ContentType,
+                            "product-images",
+                            product.ProductId.ToString());
+
+                        imageUrls.Add(imageUrl);
+
+                        var productImage = new Productimage
+                        {
+                            Productid = product.ProductId,
+                            Imageurl = imageUrl
+                        };
+                        _context.Productimages.Add(productImage);
+                    }
+                }
+
+                await _context.SaveChangesAsync();
+            }
+
+            var result = new ProductDto
+            {
+                ProductId = product.ProductId,
+                ProductName = product.ProductName,
+                Description = product.Description,
+                Active = product.Active,
+                ImageUrls = imageUrls
+            };
+
+            return CreatedAtAction(nameof(GetProduct), new { id = product.ProductId }, result);
         }
 
         // PUT: api/First/5
@@ -149,34 +191,34 @@ namespace sgp_api.Controllers
             return Ok(updatedProduct);
         }
 
-        [Route("UploadImage")]
-        [HttpPost]
-        public async Task<IActionResult> UploadImage([FromForm] List<IFormFile> files)
-        {
-            if (files == null || files.Count == 0)
-                return BadRequest("No files selected");
+        //[Route("UploadImage")]
+        //[HttpPost]
+        //public async Task<IActionResult> UploadImage([FromForm] List<IFormFile> files)
+        //{
+        //    if (files == null || files.Count == 0)
+        //        return BadRequest("No files selected");
 
-            var uploadedUrls = new List<string>();
+        //    var uploadedUrls = new List<string>();
 
-            foreach (var file in files)
-            {
-                if (file.Length == 0)
-                    continue;
+        //    foreach (var file in files)
+        //    {
+        //        if (file.Length == 0)
+        //            continue;
 
-                var fileName = Guid.NewGuid().ToString() + Path.GetExtension(file.FileName);
-                var contentType = file.ContentType;
+        //        var fileName = Guid.NewGuid().ToString() + Path.GetExtension(file.FileName);
+        //        var contentType = file.ContentType;
 
-                using var stream = new MemoryStream();
-                await file.CopyToAsync(stream);
-                stream.Position = 0;
-                var containerName = "images";
-                var directoryName = "products";
-                var blobUrl = await _blobService.UploadBlobAsync(stream, fileName, contentType, containerName, directoryName);
-                uploadedUrls.Add(blobUrl);
-            }
+        //        using var stream = new MemoryStream();
+        //        await file.CopyToAsync(stream);
+        //        stream.Position = 0;
+        //        var containerName = "images";
+        //        var directoryName = "products";
+        //        var blobUrl = await _blobService.UploadBlobAsync(stream, fileName, contentType, containerName, directoryName);
+        //        uploadedUrls.Add(blobUrl);
+        //    }
 
-            return Ok(new { Urls = uploadedUrls });
-        }
+        //    return Ok(new { Urls = uploadedUrls });
+        //}
 
         private bool ProductExists(int id)
         {

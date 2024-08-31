@@ -32,6 +32,9 @@ namespace sgp_api.Services
                 query = query.Where(filter);
             }
 
+            // Ordenamos por providerName
+            query = query.OrderBy(p => p.ProviderName);
+
             return await query.Select(i => new ProviderDto
             {
                 ProviderId = i.ProviderId,
@@ -61,7 +64,8 @@ namespace sgp_api.Services
                     Active = p.Active,
                     Products = p.ProviderProducts.Select(r => new ProviderProductDto
                     {
-                        ProductId = r.ProductId ?? 0,
+                        ProviderProductId = r.ProviderProductId,
+                        ProductId = r.ProductId,
                         ProductName = r.Product.ProductName,
                         Price = r.Price,
                         UnitName = r.Unit.UnitName
@@ -70,6 +74,94 @@ namespace sgp_api.Services
                 .FirstOrDefaultAsync();
 
             return provider;
+        }
+
+        public async Task<bool> AddProviderProductsAsync(ProviderProductRequestDto request)
+        {
+            var provider = await _context.Providers.FindAsync(request.ProviderId);
+            if (provider == null)
+            {
+                return false; // Proveedor no encontrado
+            }
+
+            foreach (var productDto in request.Products)
+            {
+                var providerProduct = new ProviderProduct
+                {
+                    ProviderId = request.ProviderId,
+                    ProductId = productDto.ProductId,
+                    Price = productDto.Price,
+                    UnitId = productDto.UnitId
+                };
+
+                _context.ProviderProducts.Add(providerProduct);
+            }
+
+            await _context.SaveChangesAsync();
+            return true; // Indica que los productos fueron añadidos correctamente
+        }
+
+        public async Task<bool> UpdateProviderProductsAsync(ProviderProductRequestDto request)
+        {
+            var provider = await _context.Providers.FindAsync(request.ProviderId);
+            if (provider == null)
+            {
+                return false; // Proveedor no encontrado
+            }
+
+            // Recuperar los productos existentes utilizando providerProductId
+            var existingProducts = await _context.ProviderProducts
+                .Where(pp => request.Products.Select(p => p.ProviderProductId).Contains(pp.ProviderProductId))
+                .ToListAsync();
+
+            foreach (var productDto in request.Products)
+            {
+                // Buscar el producto existente que coincida con el ProviderProductId
+                var existingProduct = existingProducts
+                    .FirstOrDefault(pp => pp.ProviderProductId == productDto.ProviderProductId);
+
+                if (existingProduct != null)
+                {
+                    // Actualizar los campos necesarios
+                    existingProduct.Price = productDto.Price;
+                    existingProduct.UnitId = productDto.UnitId;
+
+                    // Marcar la entidad como modificada
+                    _context.ProviderProducts.Update(existingProduct);
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            return true; // Indica que los productos fueron actualizados correctamente
+        }
+
+        public async Task<bool> DeleteProviderProductsAsync(ProviderProductRequestDto request)
+        {
+            var provider = await _context.Providers.FindAsync(request.ProviderId);
+            if (provider == null)
+            {
+                return false; // Proveedor no encontrado
+            }
+
+            // Extraer los ProductIds a una lista
+            var productIdsToDelete = request.Products.Select(p => p.ProviderProductId).ToList();
+
+            // Obtener los productos que se quieren eliminar
+            var productsToDelete = await _context.ProviderProducts
+                .Where(pp => pp.ProviderId == request.ProviderId &&
+                             productIdsToDelete.Contains(pp.ProviderProductId))
+                .ToListAsync();
+
+            if (productsToDelete.Count == 0)
+            {
+                return false; // No se encontraron productos a eliminar
+            }
+
+            // Eliminar los productos
+            _context.ProviderProducts.RemoveRange(productsToDelete);
+
+            await _context.SaveChangesAsync();
+            return true; // Indica que los productos fueron eliminados correctamente
         }
 
     }

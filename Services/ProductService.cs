@@ -33,6 +33,7 @@ namespace sgp_api.Services
         public async Task<List<ProductDto>> SearchProductsAsync(SearchProductDto searchDto)
         {
             var query = _context.Products
+                .Include(p => p.Productimages)
                 .AsQueryable();
 
             var filters = new List<Expression<Func<Product, bool>>>();
@@ -48,12 +49,16 @@ namespace sgp_api.Services
                 query = query.Where(filter);
             }
 
+            query = query.OrderBy(p => p.ProductName);
+
             return await query.Select(i => new ProductDto
             {
                 ProductId = i.ProductId,
                 ProductName = i.ProductName,
                 Description = i.Description,
-                Active = i.Active
+                Active = i.Active,
+                ImageUrls = i.Productimages.Select(pi => pi.Imageurl).ToList()
+                
             }).ToListAsync();
         }
 

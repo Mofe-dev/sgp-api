@@ -13,6 +13,8 @@ public partial class Product
 
     public bool? Active { get; set; }
 
+    public virtual ICollection<Productimage> Productimages { get; set; } = new List<Productimage>();
+
     public virtual ICollection<ProviderProduct> ProviderProducts { get; set; } = new List<ProviderProduct>();
 
     public virtual ICollection<PurchaseOrderProduct> PurchaseOrderProducts { get; set; } = new List<PurchaseOrderProduct>();

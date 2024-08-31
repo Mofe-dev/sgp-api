@@ -59,16 +59,7 @@ namespace sgp_api.Controllers
         }
 
         
-        [HttpGet("{id}/Products")]
-        public async Task<IActionResult> GetProviderWithProducts(int id)
-        {
-            var providerWithProducts = await _providerServices.GetProviderWithProductsAsync(id);
-            if (providerWithProducts == null)
-            {
-                return NotFound();
-            }
-            return Ok(providerWithProducts);
-        }
+        
 
         // POST: api/First
         [HttpPost]
@@ -144,6 +135,91 @@ namespace sgp_api.Controllers
 
             return Ok(updatedProvider);
         }
+
+
+        #region provider products
+
+        [HttpGet("{id}/Products")]
+        public async Task<IActionResult> GetProviderWithProducts(int id)
+        {
+            var providerWithProducts = await _providerServices.GetProviderWithProductsAsync(id);
+            if (providerWithProducts == null)
+            {
+                return NotFound();
+            }
+            return Ok(providerWithProducts);
+        }
+
+        [HttpPost("{id}/Products")]
+        public async Task<ActionResult> PostProviderProducts(int id, [FromBody] ProviderProductRequestDto request)
+        {
+            _logger.LogInformation("Executing PostProviderProducts() method");
+
+            // Validar que el providerId en la URL coincida con el del cuerpo de la solicitud
+            if (id != request.ProviderId)
+            {
+                return BadRequest("Provider ID mismatch.");
+            }
+
+            var result = await _providerServices.AddProviderProductsAsync(request);
+
+            if (!result)
+            {
+                return NotFound($"Provider with ID {request.ProviderId} not found.");
+            }
+
+            _logger.LogInformation($"PostProviderProducts created for providerId={request.ProviderId}");
+
+            return CreatedAtAction(nameof(GetProvider), new { id = request.ProviderId }, request);
+        }
+
+        [HttpDelete("{id}/Products")]
+        public async Task<ActionResult> DeleteProviderProducts(int id, [FromBody] ProviderProductRequestDto request)
+        {
+            _logger.LogInformation("Executing DeleteProviderProducts() method");
+
+            // Validar que el providerId en la URL coincida con el del cuerpo de la solicitud
+            if (id != request.ProviderId)
+            {
+                return BadRequest("Provider ID mismatch.");
+            }
+
+            var result = await _providerServices.DeleteProviderProductsAsync(request);
+
+            if (!result)
+            {
+                return NotFound($"Provider with ID {request.ProviderId} not found.");
+            }
+
+            _logger.LogInformation($"Products delete successfully");
+
+            return NoContent(); // Retorna 204 No Content indicando que la eliminación fue exitosa
+        }
+
+        [HttpPut("{id}/Products")]
+        public async Task<ActionResult> UpdateProviderProducts(int id, [FromBody] ProviderProductRequestDto request)
+        {
+            _logger.LogInformation("Executing UpdateProviderProducts() method");
+
+            // Validar que el providerId en la URL coincida con el del cuerpo de la solicitud
+            if (id != request.ProviderId)
+            {
+                return BadRequest("Provider ID mismatch.");
+            }
+
+            var result = await _providerServices.UpdateProviderProductsAsync(request);
+
+            if (!result)
+            {
+                return NotFound($"Provider with ID {request.ProviderId} not found.");
+            }
+
+            _logger.LogInformation($"Products updated successfully");
+
+            return NoContent(); // Retorna 204 No Content indicando que la eliminación fue exitosa
+        }
+
+        #endregion
 
         private bool ProviderExists(int id)
         {
