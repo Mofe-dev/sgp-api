@@ -77,6 +77,19 @@ namespace sgp_api.Services
 
             await image.SaveAsync(output, encoder);
         }
+
+        public async Task DeleteBlobAsync(string blobUrl, string containerName)
+        {
+            var blobServiceClient = new BlobServiceClient(_configuration["AzureStorage:ConnectionString"]);
+            var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
+
+            // Obtener el nombre del blob desde la URL
+            var blobName = blobUrl.Substring(blobUrl.LastIndexOf('/') + 1);
+            var blobClient = containerClient.GetBlobClient(blobName);
+
+            // Eliminar el blob
+            await blobClient.DeleteIfExistsAsync();
+        }
     }
 }
 

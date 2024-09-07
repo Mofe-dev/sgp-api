@@ -2,15 +2,19 @@
 using sgp_api.DTO;
 using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
+using sgp_api.Controllers;
 
 namespace sgp_api.Services
 {
 	public class PurchaseService
 	{
 		private readonly ApplicationDbContext _context;
-		public PurchaseService(ApplicationDbContext context)
+        private readonly ILogger<PurchaseService> _logger;
+
+        public PurchaseService(ApplicationDbContext context, ILogger<PurchaseService> logger)
 		{
 			_context = context;
+			_logger = logger;
 		}
 
 		public async Task<List<PurchaseDto>> SearchPurchaseOrdersAsync(SearchPurchaseOrderDto searchDto)
@@ -24,7 +28,7 @@ namespace sgp_api.Services
 
 			if (searchDto.PurchaseDate.HasValue)
 			{                
-                filters.Add(po => po.PurchaseDate == searchDto.PurchaseDate);
+                filters.Add(po => po.PurchaseDate.Value.Date == searchDto.PurchaseDate.Value.Date);
             }
 
             // Filtro por statusId
@@ -36,7 +40,7 @@ namespace sgp_api.Services
             // Filtro por providerName usando Contains para búsqueda parcial
             if (!string.IsNullOrEmpty(searchDto.ProviderName))
             {
-                filters.Add(po => po.Provider != null && po.Provider.ProviderName.Contains(searchDto.ProviderName));
+                filters.Add(po => po.Provider != null && po.Provider.ProviderName.ToLower().Contains(searchDto.ProviderName.ToLower()));
             }
 
             foreach (var filter in filters)
@@ -44,7 +48,9 @@ namespace sgp_api.Services
 				query = query.Where(filter);
 			}
 
-			return await query.Select(i => new PurchaseDto
+            _logger.LogInformation($"Final Query: {query.ToQueryString()}");
+
+            return await query.Select(i => new PurchaseDto
 			{
 				PurchaseOrderId = i.PurchaseOrderId,
 				OrderNumber = i.OrderNumber,

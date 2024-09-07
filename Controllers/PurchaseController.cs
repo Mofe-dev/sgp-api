@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using sgp_api.Models;
 using sgp_api.DTO;
 using sgp_api.Services;
+using Microsoft.Extensions.Logging;
 
 namespace sgp_api.Controllers
 {
@@ -13,11 +14,14 @@ namespace sgp_api.Controllers
 	{
 		private readonly ApplicationDbContext _context;
 		private readonly PurchaseService _purchaseService;
-		public PurchaseController(ApplicationDbContext context, PurchaseService purchaseService)
+        private readonly ILogger<PurchaseController> _logger;
+
+        public PurchaseController(ApplicationDbContext context, PurchaseService purchaseService, ILogger<PurchaseController> logger)
 		{
 			_context = context;
 			_purchaseService = purchaseService;
-		}
+            _logger = logger;
+        }
 
 		[Route("Search")]
 		[HttpPost]
@@ -37,6 +41,137 @@ namespace sgp_api.Controllers
 
 			return pStatus;
 		}
-	}
+
+        [HttpPost]
+        public async Task<ActionResult> PostOrder([FromBody] PurchaseOrder order)
+        {
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                _logger.LogInformation("Executing PostOrder() method");
+
+                // Validar la existencia del proveedor
+                var provider = await _context.Providers.FindAsync(order.ProviderId);
+                if (provider == null)
+                {
+                    return NotFound($"Provider with ID {order.ProviderId} not found.");
+                }
+
+                // Validar si hay productos en la orden
+                if (order.PurchaseOrderProducts == null || !order.PurchaseOrderProducts.Any())
+                {
+                    return BadRequest("At least one product is required.");
+                }
+
+                // Calcular el total de la orden
+                decimal totalAmount = 0;
+                foreach (var purchaseOrderProduct in order.PurchaseOrderProducts)
+                {
+                    // Buscar la relación entre el proveedor y el producto utilizando ProviderProductId
+                    var providerProduct = await _context.ProviderProducts
+                        .FirstOrDefaultAsync(pp => pp.ProviderProductId == purchaseOrderProduct.ProviderProductId);
+
+                    if (providerProduct == null)
+                    {
+                        return NotFound($"No provider-product relationship found for ProviderProduct ID {purchaseOrderProduct.ProviderProductId}.");
+                    }
+
+                    // Asegurarse de que el precio existe
+                    if (providerProduct.Price == null)
+                    {
+                        return BadRequest($"Price for ProviderProduct ID {purchaseOrderProduct.ProviderProductId} is missing.");
+                    }
+
+                    // Calcular subtotal por producto
+                    totalAmount += purchaseOrderProduct.Quantity * providerProduct.Price.Value;
+
+                    // Asignar el producto de proveedor a la orden de compra
+                    purchaseOrderProduct.ProviderProduct = providerProduct;
+
+                    // Asignar la referencia a PurchaseOrder
+                    purchaseOrderProduct.PurchaseOrder = order;
+                }
+
+                // Asignar el total calculado a la orden
+                order.Amount = totalAmount;
+
+                // Guardar la orden de compra
+                _context.PurchaseOrders.Add(order);
+                await _context.SaveChangesAsync();
+
+                // Confirmar la transacción
+                await transaction.CommitAsync();
+
+                // Mapear la entidad `PurchaseOrder` a `PurchaseOrderDto`
+                var purchaseOrderDto = new PurchaseOrderDto
+                {
+                    PurchaseOrderId = order.PurchaseOrderId,
+                    PurchaseDate = order.PurchaseDate,
+                    Amount = order.Amount,
+                    ProviderId = order.ProviderId,
+                    Notes = order.Notes,
+                    Approved = order.Approved,
+                    PurchaseOrderProducts = order.PurchaseOrderProducts.Select(p => new PurchaseOrderProductDto
+                    {
+                        ProviderProductId = p.ProviderProductId,
+                        Quantity = p.Quantity
+                    }).ToList()
+                };
+
+                _logger.LogInformation("Order created successfully.");
+
+                // Devolver el DTO en lugar de la entidad
+                return Ok(purchaseOrderDto);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error creating order: {ex.Message}");
+                await transaction.RollbackAsync();
+                return StatusCode(500, "An error occurred while creating the order.");
+            }
+        }
+
+
+        [HttpPost("{id}/approve")]
+        public async Task<ActionResult> ApproveOrder(int id)
+        {
+            using var transaction = await _context.Database.BeginTransactionAsync();
+            try
+            {
+                // Buscar la orden de compra
+                var order = await _context.PurchaseOrders.FindAsync(id);
+                if (order == null)
+                {
+                    return NotFound($"Order with ID {id} not found.");
+                }
+
+                // Validar si ya está aprobada
+                if (order.Approved == true)
+                {
+                    return BadRequest("Order is already approved.");
+                }
+
+                // Marcar la orden como aprobada
+                order.Approved = true;
+
+                // Guardar los cambios
+                await _context.SaveChangesAsync(); // Esto disparará el trigger en PostgreSQL
+
+                // Confirmar la transacción
+                await transaction.CommitAsync();
+
+                // Obtener la orden actualizada para retornar el número generado
+                var updatedOrder = await _context.PurchaseOrders.FindAsync(id);
+
+                return Ok(new { message = "Order approved successfully", orderNumber = updatedOrder.OrderNumber });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error approving order: {ex.Message}");
+                await transaction.RollbackAsync();
+                return StatusCode(500, "An error occurred while approving the order.");
+            }
+        }
+    }
 }
 

@@ -59,10 +59,22 @@ namespace sgp_api.Controllers
 
         // GET: api/First/5
         [HttpGet("{id}")]
-        public async Task<ActionResult<Product>> GetProduct(int id)
+        public async Task<ActionResult<ProductDto>> GetProduct(int id)
         {
             _logger.LogInformation($"Executing GetProduct() method with id={id}");
-            var product = await _context.Products.FindAsync(id);
+
+            var product = await _context.Products
+                .Include(p => p.Productimages)  // Incluye las imágenes relacionadas
+                .Where(p => p.ProductId == id)
+                .Select(p => new ProductDto
+                {
+                    ProductId = p.ProductId,
+                    ProductName = p.ProductName,
+                    Description = p.Description,
+                    Active = p.Active,
+                    ImageUrls = p.Productimages.Select(img => img.Imageurl).ToList()
+                })
+                .FirstOrDefaultAsync();
 
             if (product == null)
             {
@@ -70,7 +82,7 @@ namespace sgp_api.Controllers
                 return NotFound();
             }
 
-            return product;
+            return Ok(product);
         }
 
         // POST: api/First
@@ -130,40 +142,82 @@ namespace sgp_api.Controllers
 
         // PUT: api/First/5
         [HttpPut("{id}")]
-        public async Task<IActionResult> PutProduct(int id, Product product)
+        public async Task<IActionResult> PutProduct(int id, [FromForm] UpdateProductDto productDto)
         {
-            if (id != product.ProductId)
+            var product = await _context.Products
+                                        .Include(p => p.Productimages)
+                                        .FirstOrDefaultAsync(p => p.ProductId == id);
+
+            if (product == null)
             {
-                _logger.LogWarning("Product id mismatch");
-                return BadRequest();
+                return NotFound();
             }
 
-            _logger.LogInformation($"Executing PutProduct() method with id={id}");
-            _context.Entry(product).State = EntityState.Modified;
+            // Actualizar los campos del producto
+            product.ProductName = productDto.ProductName;
+            product.Description = productDto.Description;
+            product.Active = productDto.Active;
 
-            try
+            // Manejar las imágenes
+            List<string> imageUrls = new List<string>();
+
+            // Eliminar imágenes si es necesario (si se pasaron imágenes a eliminar)
+            if (productDto.ImagesToRemove != null && productDto.ImagesToRemove.Count > 0)
             {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!ProductExists(id))
+                foreach (var imageUrl in productDto.ImagesToRemove)
                 {
-                    _logger.LogWarning($"Product with id={id} not found during update");
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
+                    var productImage = product.Productimages.FirstOrDefault(pi => pi.Imageurl == imageUrl);
+                    if (productImage != null)
+                    {
+                        // Remover la imagen del Blob Storage
+                        await _blobService.DeleteBlobAsync(imageUrl, "product-images");
+
+                        // Remover la imagen de la base de datos
+                        _context.Productimages.Remove(productImage);
+                    }
                 }
             }
 
-            _logger.LogInformation($"Product with id={id} updated successfully");
+            // Agregar nuevas imágenes (si se pasaron nuevas imágenes)
+            if (productDto.Images != null && productDto.Images.Count > 0)
+            {
+                foreach (var image in productDto.Images)
+                {
+                    using (var stream = image.OpenReadStream())
+                    {
+                        var imageUrl = await _blobService.UploadBlobAsync(
+                            stream,
+                            image.FileName,
+                            image.ContentType,
+                            "product-images",
+                            product.ProductId.ToString());
 
-            // Retrieve the updated provider
-            var updatedProduct = await _context.Products.FindAsync(id);
+                        imageUrls.Add(imageUrl);
 
-            return Ok(updatedProduct);
+                        var productImage = new Productimage
+                        {
+                            Productid = product.ProductId,
+                            Imageurl = imageUrl
+                        };
+                        _context.Productimages.Add(productImage);
+                    }
+                }
+            }
+
+            // Guardar cambios en la base de datos
+            await _context.SaveChangesAsync();
+
+            // Preparar el objeto DTO para la respuesta
+            var result = new ProductDto
+            {
+                ProductId = product.ProductId,
+                ProductName = product.ProductName,
+                Description = product.Description,
+                Active = product.Active,
+                ImageUrls = product.Productimages.Select(pi => pi.Imageurl).ToList()
+            };
+
+            return Ok(result);
         }
 
         // DELETE: api/First/5

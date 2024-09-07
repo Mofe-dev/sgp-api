@@ -224,6 +224,8 @@ public partial class ApplicationDbContext : DbContext
 
             entity.ToTable("provider_products", "sgp");
 
+            entity.HasIndex(e => new { e.ProductId, e.ProviderId }, "provider_products_unique").IsUnique();
+
             entity.Property(e => e.ProviderProductId)
                 .HasDefaultValueSql("nextval('provider_products_provider_product_id_seq'::regclass)")
                 .HasColumnName("provider_product_id");
@@ -295,17 +297,17 @@ public partial class ApplicationDbContext : DbContext
 
         modelBuilder.Entity<PurchaseOrderProduct>(entity =>
         {
-            entity.HasKey(e => new { e.PurchaseOrderId, e.ProductId }).HasName("purchase_order_products_pkey");
+            entity.HasKey(e => new { e.PurchaseOrderId, e.ProviderProductId }).HasName("purchase_order_products_pkey");
 
             entity.ToTable("purchase_order_products", "sgp");
 
             entity.Property(e => e.PurchaseOrderId).HasColumnName("purchase_order_id");
-            entity.Property(e => e.ProductId).HasColumnName("product_id");
+            entity.Property(e => e.ProviderProductId).HasColumnName("provider_product_id");
             entity.Property(e => e.Quantity).HasColumnName("quantity");
 
-            entity.HasOne(d => d.Product).WithMany(p => p.PurchaseOrderProducts)
-                .HasForeignKey(d => d.ProductId)
-                .HasConstraintName("purchase_order_products_product_id_fkey");
+            entity.HasOne(d => d.ProviderProduct).WithMany(p => p.PurchaseOrderProducts)
+                .HasForeignKey(d => d.ProviderProductId)
+                .HasConstraintName("purchase_order_products_provider_product_id_fkey");
 
             entity.HasOne(d => d.PurchaseOrder).WithMany(p => p.PurchaseOrderProducts)
                 .HasForeignKey(d => d.PurchaseOrderId)

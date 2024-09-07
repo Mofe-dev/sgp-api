@@ -37,6 +37,8 @@ namespace sgp_api.DTO
         public decimal? Price { get; set; }
         public int UnitId { get; set; }
         public string? UnitName { get; set; } // Assuming UnitName is the name of the MeasurementUnit
+        public List<string>? ImageUrls { get; set; } // Agregar esta propiedad para las imágenes
+
     }
 
     public class ProviderProductRequestDto

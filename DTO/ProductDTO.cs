@@ -19,6 +19,15 @@ public class CreateProductDto
     public List<IFormFile> Images { get; set; } = new List<IFormFile>();
 }
 
+public class UpdateProductDto
+{
+    public string ProductName { get; set; }
+    public string? Description { get; set; }
+    public bool? Active { get; set; }
+    public List<IFormFile>? Images { get; set; }  // Para las nuevas imágenes
+    public List<string>? ImagesToRemove { get; set; }  // URLs de las imágenes a eliminar
+}
+
 public class SearchProductDto
 {
     public string? SearchText { get; set; }

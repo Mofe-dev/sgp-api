@@ -65,10 +65,14 @@ namespace sgp_api.Services
                     Products = p.ProviderProducts.Select(r => new ProviderProductDto
                     {
                         ProviderProductId = r.ProviderProductId,
-                        ProductId = r.ProductId,
-                        ProductName = r.Product.ProductName,
-                        Price = r.Price,
-                        UnitName = r.Unit.UnitName
+                        ProductId = r.ProductId ?? 0, // Default value in case of null
+                        ProductName = r.Product != null ? r.Product.ProductName : "Unknown Product", // Handle null Product
+                        Price = r.Price ?? 0, // Default value in case of null
+                        UnitId = r.Unit != null ? r.Unit.UnitId : 0, // Default value in case of null
+                        UnitName = r.Unit != null ? r.Unit.UnitName : "No Unit", // Handle null Unit
+                        ImageUrls = r.Product != null
+                            ? r.Product.Productimages.Select(pi => pi.Imageurl).ToList()
+                            : new List<string>() // Handle null Product
                     }).ToList()
                 })
                 .FirstOrDefaultAsync();
