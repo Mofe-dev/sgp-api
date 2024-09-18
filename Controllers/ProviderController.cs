@@ -37,7 +37,7 @@ namespace sgp_api.Controllers
         public async Task<ActionResult<IEnumerable<Provider>>> Get()
         {
             _logger.LogInformation("Executing Get() method");
-            var providers = await _context.Providers.ToListAsync();
+            var providers = await _context.Providers.OrderBy(p => p.ProviderName).ToListAsync();
             _logger.LogInformation($"Number of providers retrieved: {providers.Count}");
             return providers;
         }
