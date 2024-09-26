@@ -26,6 +26,8 @@
     <PackageReference Include="Microsoft.Graph" Version="5.56.0" />
     <PackageReference Include="Azure.Identity" Version="1.12.0" />
     <PackageReference Include="MailKit" Version="4.7.1.1" />
+    <PackageReference Include="Microsoft.Azure.NotificationHubs" Version="4.1.0" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR" Version="1.1.0" />
   </ItemGroup>
   <ItemGroup>
     <None Update="appsettings.json">
@@ -38,10 +40,12 @@
     <None Remove="Controllers\" />
     <None Remove="DTO\" />
     <None Remove="Services\" />
+    <None Remove="Hubs\" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Controllers\" />
     <Folder Include="DTO\" />
     <Folder Include="Services\" />
+    <Folder Include="Hubs\" />
   </ItemGroup>
 </Project>

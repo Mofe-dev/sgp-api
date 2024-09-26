@@ -5,6 +5,8 @@ using sgp_api.Models;
 using sgp_api.DTO;
 using sgp_api.Services;
 using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.SignalR;
+using sgp_api.Hubs;
 
 namespace sgp_api.Controllers
 {
@@ -15,12 +17,14 @@ namespace sgp_api.Controllers
 		private readonly ApplicationDbContext _context;
 		private readonly PurchaseService _purchaseService;
         private readonly ILogger<PurchaseController> _logger;
+        private readonly IHubContext<NotificationHub> _hubContext;
 
-        public PurchaseController(ApplicationDbContext context, PurchaseService purchaseService, ILogger<PurchaseController> logger)
+        public PurchaseController(ApplicationDbContext context, PurchaseService purchaseService, ILogger<PurchaseController> logger, IHubContext<NotificationHub> hubContext)
 		{
 			_context = context;
 			_purchaseService = purchaseService;
             _logger = logger;
+            _hubContext = hubContext;
         }
 
 		[Route("Search")]
@@ -119,6 +123,8 @@ namespace sgp_api.Controllers
                 };
 
                 _logger.LogInformation("Order created successfully.");
+
+
 
                 // Devolver el DTO en lugar de la entidad
                 return Ok(purchaseOrderDto);

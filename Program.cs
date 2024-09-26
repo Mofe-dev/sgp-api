@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using OfficeOpenXml;
 using sgp_api.Models;
 using sgp_api.Services;
+using sgp_api.Hubs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,8 +29,12 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("CorsPolicy", builder =>
     {
-        builder.AllowAnyMethod().AllowAnyHeader().AllowCredentials().SetIsOriginAllowed(host => true);
+        builder.WithOrigins("http://localhost:3000") // Cambia esto a la URL de tu aplicación Next.js
+               .AllowAnyMethod()
+               .AllowAnyHeader()
+               .AllowCredentials();
     });
+
 });
 
 
@@ -41,10 +46,13 @@ builder.Services.AddScoped<ProviderServices>();
 builder.Services.AddScoped<IGraphService, GraphService>();
 builder.Services.AddScoped<IEmailService,EmailService>();
 builder.Services.AddSingleton<BlobService>();
+builder.Services.AddSingleton<NotificationService>();
+builder.Services.AddSignalR();
+
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+/// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -52,9 +60,16 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseRouting(); // Asegúrate de que UseRouting esté antes de UseCors
+
+app.UseCors("CorsPolicy");
+
+app.UseAuthorization(); // Si estás utilizando autorización
+
 // Add this line to map controllers
 app.MapControllers();
 
-app.UseCors("CorsPolicy");
+app.MapHub<NotificationHub>("/notifications"); // Ruta para SignalR
 
 app.Run();

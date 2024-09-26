@@ -66,13 +66,13 @@ namespace sgp_api.Services
                 PurchaseDate = i.PurchaseDate,
                 Amount = i.Amount,
                 StatusId = i.StatusId,
-                StatusName = i.Status != null ? i.Status.StatusName : null,
+                Status = i.Status != null ? i.Status.StatusName : null,
                 ProviderId = i.ProviderId,
                 ProviderName = i.Provider != null ? i.Provider.ProviderName : null,
                 Notes = i.Notes,
                 Approved = i.Approved,
                 // Mapeo de los productos comprados a un solo nivel
-                Products = i.PurchaseOrderProducts.Select(pop => new PurchaseOrderProductDto
+                PurchaseOrderProducts = i.PurchaseOrderProducts.Select(pop => new PurchaseOrderProductDto
                 {
                     ProviderProductId = pop.ProviderProductId,
                     Quantity = pop.Quantity,

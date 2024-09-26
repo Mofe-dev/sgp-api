@@ -19,11 +19,11 @@ namespace sgp_api.DTO
         public int? StatusId { get; set; }
         public string? Notes { get; set; }
         public string? OrderNumber { get; set; }
-        public string? StatusName { get; set; }
+        public string? Status { get; set; }
         public int? ProviderId { get; set; }
         public string? ProviderName { get; set; }
         public bool? Approved { get; set; }
-        public List<PurchaseOrderProductDto> Products { get; set; } = new List<PurchaseOrderProductDto>();
+        public List<PurchaseOrderProductDto> PurchaseOrderProducts { get; set; } = new List<PurchaseOrderProductDto>();
     }
 
     public class PurchaseOrderProductDto

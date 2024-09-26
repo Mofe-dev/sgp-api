@@ -1,5 +1,5 @@
-﻿
-using System.Text.Json.Serialization;
+﻿using System;
+using System.Collections.Generic;
 
 namespace sgp_api.Models;
 
@@ -21,11 +21,10 @@ public partial class PurchaseOrder
 
     public string? OrderNumber { get; set; }
 
-    public bool? Approved { get; set; } = false;
+    public bool? Approved { get; set; }
 
     public virtual ICollection<Invoice> Invoices { get; set; } = new List<Invoice>();
 
-    [JsonIgnore]
     public virtual Provider? Provider { get; set; }
 
     public virtual ICollection<PurchaseOrderProduct> PurchaseOrderProducts { get; set; } = new List<PurchaseOrderProduct>();

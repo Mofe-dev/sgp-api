@@ -41,6 +41,7 @@ namespace sgp_api.Services
                 ProviderName = i.ProviderName,
                 Ruc = i.Ruc,
                 Address = i.Address,
+                Email = i.Email,
                 Phone = i.Phone,
                 Active = i.Active
             }).ToListAsync();
