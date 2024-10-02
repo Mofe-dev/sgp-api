@@ -123,7 +123,11 @@ namespace sgp_api.Controllers
 
                 _logger.LogInformation("Order created successfully.");
 
+                // Enviar notificación a los administradores
+                string notificationMessage = $"Se ha registrado una nueva orden de compra del proveedor: {order.ProviderId}, a las {DateTime.Now.ToShortTimeString()}";
 
+                await _hubContext.Clients.Group("Admin").SendAsync("ReceiveNotification", notificationMessage);
+                _logger.LogInformation($"Notificación enviada a los administradores: {notificationMessage}");
 
                 // Devolver el DTO en lugar de la entidad
                 return Ok(purchaseOrderDto);

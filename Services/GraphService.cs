@@ -1,8 +1,5 @@
 ﻿using Azure.Identity;
 using Microsoft.Graph;
-using Microsoft.Extensions.Configuration;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using Microsoft.Graph.Models;
 
 namespace sgp_api.Services
@@ -14,6 +11,7 @@ namespace sgp_api.Services
         Task<User> CreateUserAsync(string displayName, string mailNickname, string userPrincipalName, string password);
         Task RemoveUserFromRoleAsync(string userId, string roleId);
         Task InviteUserAsync(string inviteeEmail, string redirectUrl);
+        Task<IEnumerable<string>> GetUserRolesAsync(string userId); // Agregar este método
     }
 
     public class GraphService : IGraphService
@@ -87,5 +85,48 @@ namespace sgp_api.Services
 
             await _graphClient.Invitations.PostAsync(invitation);
         }
+
+        // Método para obtener los roles del usuario
+        public async Task<IEnumerable<string>> GetUserRolesAsync(string userId)
+        {
+            var clientId = _configuration["AzureAd:ClientId"];
+            // Obtener las asignaciones de roles del usuario
+            var appRoleAssignments = await _graphClient.Users[userId].AppRoleAssignments.GetAsync();
+            var roles = new List<string>();
+
+            // Obtener las aplicaciones registradas (filtrando por appId)
+            var apps = await _graphClient.Applications
+                                         .GetAsync();
+
+            // Filtrar la aplicación específica por su ID (reemplaza con tu "AppId")
+            var app = apps.Value.FirstOrDefault(a => a.AppId == clientId);
+
+            // Filtrar la aplicación específica por su ID (reemplaza con tu "AppId")
+
+            if (app == null)
+            {
+                throw new Exception("Application not found.");
+            }
+
+            // Obtener los AppRoles definidos en la aplicación
+            var appRoles = app.AppRoles;
+
+            // Asignar los nombres de los AppRoles a los que pertenece el usuario
+            foreach (var assignment in appRoleAssignments.Value)
+            {
+                if (assignment.AppRoleId.HasValue && assignment.AppRoleId.Value != Guid.Empty)
+                {
+                    var appRole = appRoles.FirstOrDefault(r => r.Id == assignment.AppRoleId);
+                    if (appRole != null)
+                    {
+                        roles.Add(appRole.Value); // Valor del role
+                    }
+                }
+            }
+
+            return roles;
+        }
+
+
     }
 }
