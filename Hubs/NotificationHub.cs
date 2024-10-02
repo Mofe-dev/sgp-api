@@ -1,24 +1,47 @@
 ﻿using Microsoft.AspNetCore.SignalR;
-namespace sgp_api.Hubs
+using System.Collections.Concurrent;
 
+namespace sgp_api.Hubs;
+public class NotificationHub : Hub
 {
-    public class NotificationHub: Hub
-	{
-        public async Task SendNotification(string userId, string message)
+    // Mapa para almacenar la relación entre connectionId y roles de usuario
+    private static readonly ConcurrentDictionary<string, string> UserRoles = new();
+
+    /*
+    public override async Task OnConnectedAsync()
+    {
+        // Obtener el rol del usuario desde el contexto de Claims de EntraID
+        var userRole = Context.User?.FindFirst(ClaimTypes.Role)?.Value;
+
+        if (userRole != null)
         {
-            await Clients.User(userId).SendAsync("ReceiveNotification", message);
+            // Almacenar el connectionId y el rol del usuario
+            UserRoles.TryAdd(Context.ConnectionId, userRole);
         }
 
-        public async Task AddToRoleGroup(string role)
-        {
-            await Groups.AddToGroupAsync(Context.ConnectionId, role);
-        }
+        await base.OnConnectedAsync();
+    }
+    */
 
-        public async Task RemoveFromRoleGroup(string role)
-        {
-            await Groups.RemoveFromGroupAsync(Context.ConnectionId, role);
-        }
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        // Eliminar el usuario desconectado de la lista
+        UserRoles.TryRemove(Context.ConnectionId, out _);
 
+        await base.OnDisconnectedAsync(exception);
+    }
+
+    // Método para enviar una notificación a usuarios con un rol específico
+    public async Task SendNotificationToRole(string role, string message)
+    {
+        var connections = UserRoles
+            .Where(x => x.Value == role)
+            .Select(x => x.Key)
+            .ToList();
+
+        foreach (var connectionId in connections)
+        {
+            await Clients.Client(connectionId).SendAsync("ReceiveNotification", message);
+        }
     }
 }
-

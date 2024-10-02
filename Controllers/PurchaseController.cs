@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using sgp_api.Models;
 using sgp_api.DTO;
 using sgp_api.Services;
-using Microsoft.Extensions.Logging;
 using Microsoft.AspNetCore.SignalR;
 using sgp_api.Hubs;
 

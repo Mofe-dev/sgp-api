@@ -29,13 +29,13 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("CorsPolicy", builder =>
     {
-        builder.WithOrigins("http://localhost:3000") // Cambia esto a la URL de tu aplicación Next.js
+        builder.WithOrigins("http://localhost:3000") // La URL de tu cliente Next.js
                .AllowAnyMethod()
                .AllowAnyHeader()
                .AllowCredentials();
     });
-
 });
+
 
 
 // Add services
@@ -46,7 +46,6 @@ builder.Services.AddScoped<ProviderServices>();
 builder.Services.AddScoped<IGraphService, GraphService>();
 builder.Services.AddScoped<IEmailService,EmailService>();
 builder.Services.AddSingleton<BlobService>();
-builder.Services.AddSingleton<NotificationService>();
 builder.Services.AddSignalR();
 
 
