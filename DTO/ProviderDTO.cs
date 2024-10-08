@@ -25,6 +25,7 @@ namespace sgp_api.DTO
         public string? ProviderName { get; set; }
         public string? Ruc { get; set; }
         public string? Address { get; set; }
+        public string? Email { get; set; }
         public string? Phone { get; set; }
         public bool? Active { get; set; }
         public List<ProviderProductDto> Products { get; set; } = new List<ProviderProductDto>();

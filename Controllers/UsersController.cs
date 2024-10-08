@@ -42,9 +42,24 @@ namespace sgp_api.Controllers
         [Route("inviteUser")]
         public async Task<IActionResult> InviteUser([FromForm] string inviteeEmail, [FromForm] string redirectUrl)
         {
-            await _graphService.InviteUserAsync(inviteeEmail, redirectUrl);
+            var supervisor_role_id = "88e855de-fae5-45d6-8f4d-28be4db83d7a";
+            // Invitar al usuario y obtener la invitación (y userId)
+            var invitation = await _graphService.InviteUser(inviteeEmail, redirectUrl);
+
+            // Obtener el ID del usuario invitado usando el nuevo método en el servicio
+            var user = await _graphService.GetUserByEmailAsync(inviteeEmail);
+
+            
+
+            if (user != null)
+            {
+                // Asignar el AppRole al usuario
+                await _graphService.AssignAppRoleToUserAsync(user.Id, supervisor_role_id);
+            }
+
             return Ok();
         }
+
 
 
         [HttpPost]
