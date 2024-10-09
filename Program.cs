@@ -3,11 +3,15 @@ using OfficeOpenXml;
 using sgp_api.Models;
 using sgp_api.Services;
 using sgp_api.Hubs;
+using QuestPDF.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Configura la licencia de EPPlus
 ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
+// Configura la licencia de QuestPDF a Community
+QuestPDF.Settings.License = LicenseType.Community;
 
 // Add services to the container.
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
@@ -47,6 +51,10 @@ builder.Services.AddScoped<IGraphService, GraphService>();
 builder.Services.AddScoped<IEmailService,EmailService>();
 builder.Services.AddSingleton<BlobService>();
 builder.Services.AddSignalR();
+builder.Services.AddScoped<PdfService>();
+builder.Services.AddScoped<ISendgridEmailService, SendGridEmailService>();
+
+
 
 
 var app = builder.Build();

@@ -6,6 +6,7 @@ using sgp_api.DTO;
 using sgp_api.Services;
 using Microsoft.AspNetCore.SignalR;
 using sgp_api.Hubs;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace sgp_api.Controllers
 {
@@ -17,13 +18,17 @@ namespace sgp_api.Controllers
 		private readonly PurchaseService _purchaseService;
         private readonly ILogger<PurchaseController> _logger;
         private readonly IHubContext<NotificationHub> _hubContext;
+        private readonly PdfService _pdfService;
+        private readonly IEmailService _emailService;
 
-        public PurchaseController(ApplicationDbContext context, PurchaseService purchaseService, ILogger<PurchaseController> logger, IHubContext<NotificationHub> hubContext)
+        public PurchaseController(ApplicationDbContext context, PurchaseService purchaseService, ILogger<PurchaseController> logger, IHubContext<NotificationHub> hubContext, PdfService pdfService, IEmailService emailService)
 		{
 			_context = context;
 			_purchaseService = purchaseService;
             _logger = logger;
             _hubContext = hubContext;
+            _pdfService = pdfService;
+            _emailService = emailService;
         }
 
 		[Route("Search")]
@@ -148,7 +153,9 @@ namespace sgp_api.Controllers
             try
             {
                 // Buscar la orden de compra
-                var order = await _context.PurchaseOrders.FindAsync(id);
+                var order = await _context.PurchaseOrders
+                    .FirstOrDefaultAsync(o => o.PurchaseOrderId == id);
+
                 if (order == null)
                 {
                     return NotFound($"Order with ID {id} not found.");
@@ -169,18 +176,32 @@ namespace sgp_api.Controllers
                 // Confirmar la transacción
                 await transaction.CommitAsync();
 
-                // Obtener la orden actualizada para retornar el número generado
-                var updatedOrder = await _context.PurchaseOrders.FindAsync(id);
+                // Obtener la información completa de la orden utilizando el servicio
+                var orderDetails = await _purchaseService.GetPurchaseOrderDetailsAsync(order.OrderNumber);
 
-                return Ok(new { message = "Order approved successfully", orderNumber = updatedOrder.OrderNumber });
+                // Generar el PDF con los detalles de la orden
+                var pdfAttachment = _pdfService.GeneratePurchaseOrderPdf(orderDetails);
+
+                // Enviar el correo con el PDF adjunto
+                await _emailService.SendOrderApprovalEmailAsync(orderDetails.Email, orderDetails.ProviderName, orderDetails.OrderNumber, pdfAttachment);
+
+                _logger.LogInformation("Order approved and email sent successfully.");
+
+                return Ok(new { message = "Order approved and email sent successfully", orderNumber = order.OrderNumber });
             }
             catch (Exception ex)
             {
+                // Solo intentar hacer rollback si la transacción no ha sido completada
+                if (transaction.GetDbTransaction()?.Connection != null)
+                {
+                    await transaction.RollbackAsync();
+                }
                 _logger.LogError($"Error approving order: {ex.Message}");
-                await transaction.RollbackAsync();
                 return StatusCode(500, "An error occurred while approving the order.");
             }
         }
+
+        
     }
 }
 
