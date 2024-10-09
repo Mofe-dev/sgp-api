@@ -99,6 +99,8 @@ namespace sgp_api.Services
 
         public async Task<PdfOrderDetailDto> GetPurchaseOrderDetailsAsync(string orderNumber)
         {
+            var companyDetail = await _context.Companies.FirstOrDefaultAsync();
+
             var order = await _context.PurchaseOrders
                 .Include(po => po.Provider)
                 .Include(po => po.PurchaseOrderProducts)
@@ -108,6 +110,7 @@ namespace sgp_api.Services
                     .ThenInclude(pop => pop.ProviderProduct)
                     .ThenInclude(pp => pp.Unit)
                 .Where(po => po.OrderNumber == orderNumber)
+                .AsNoTracking()  // Sin seguimiento
                 .FirstOrDefaultAsync();
 
             if (order == null)
@@ -117,10 +120,10 @@ namespace sgp_api.Services
 
             var orderDetails = new PdfOrderDetailDto
             {
-                Name = "Nombre del cliente",
-                Address = "Dirección del cliente",
-                Phone = "Teléfono del cliente",
-                Email = "Email del cliente",
+                Name = companyDetail.Name,
+                Address = companyDetail.Address,
+                Phone = companyDetail.Phone,
+                Email = companyDetail.Email,
 
                 ProviderName = order.Provider.ProviderName,
                 ProviderAddress = order.Provider.Address,

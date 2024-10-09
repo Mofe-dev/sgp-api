@@ -29,7 +29,7 @@ namespace sgp_api.Controllers
         [HttpGet("generate-pdf")]
         public async Task<ActionResult> GeneratePdfTest()
         {
-            var orderDetails = await _purchaseService.GetPurchaseOrderDetailsAsync("VV-10-00003");
+            var orderDetails = await _purchaseService.GetPurchaseOrderDetailsAsync("VV-10-00004");
 
             // Generar el PDF usando el servicio
             var pdfData = _pdfService.GeneratePurchaseOrderPdf(orderDetails);

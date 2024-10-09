@@ -176,14 +176,18 @@ namespace sgp_api.Controllers
                 // Confirmar la transacción
                 await transaction.CommitAsync();
 
+                var updatedOrder = await _context.PurchaseOrders
+                    .AsNoTracking()  // Sin seguimiento
+                    .FirstOrDefaultAsync(o => o.PurchaseOrderId == id);
+
                 // Obtener la información completa de la orden utilizando el servicio
-                var orderDetails = await _purchaseService.GetPurchaseOrderDetailsAsync(order.OrderNumber);
+                var orderDetails = await _purchaseService.GetPurchaseOrderDetailsAsync(updatedOrder.OrderNumber);
 
                 // Generar el PDF con los detalles de la orden
                 var pdfAttachment = _pdfService.GeneratePurchaseOrderPdf(orderDetails);
 
                 // Enviar el correo con el PDF adjunto
-                await _emailService.SendOrderApprovalEmailAsync(orderDetails.Email, orderDetails.ProviderName, orderDetails.OrderNumber, pdfAttachment);
+                await _emailService.SendOrderApprovalEmailAsync(orderDetails.ProviderEmail, orderDetails.ProviderName, updatedOrder.OrderNumber, pdfAttachment);
 
                 _logger.LogInformation("Order approved and email sent successfully.");
 
