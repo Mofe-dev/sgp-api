@@ -205,7 +205,39 @@ namespace sgp_api.Controllers
             }
         }
 
-        
+        [HttpDelete("{id}")]
+        public async Task<ActionResult> DeleteOrder(int id)
+        {
+            try
+            {
+                // Buscar la orden de compra por ID
+                var order = await _context.PurchaseOrders
+                    .FirstOrDefaultAsync(o => o.PurchaseOrderId == id);
+
+                if (order == null)
+                {
+                    return NotFound($"Order with ID {id} not found.");
+                }
+
+                // Verificar si el estado es "Pendiente en aprobación" (status_id = 1)
+                if (order.StatusId == 1)
+                {
+                    return BadRequest("Solo las ordenes de compra con el estado 'Pendiente en aprobación' pueden ser eliminadas.");
+                }
+
+                // Eliminar la orden de compra
+                _context.PurchaseOrders.Remove(order);
+                await _context.SaveChangesAsync();
+
+                return Ok(new { message = "Orden de compra borrada." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error deleting order: {ex.Message}");
+                return StatusCode(500, "An error occurred while deleting the order.");
+            }
+        }
+
     }
 }
 

@@ -49,10 +49,12 @@ public partial class ApplicationDbContext : DbContext
     {
         modelBuilder.Entity<Company>(entity =>
         {
-            entity
-                .HasNoKey()
-                .ToTable("company", "sgp");
+            entity.HasKey(e => e.Id).HasName("company_pkey");
+            entity.ToTable("company", "sgp");
 
+            entity.Property(e => e.Id)
+              .HasDefaultValueSql("nextval('company_company_id_seq'::regclass)")
+              .HasColumnName("id");
             entity.Property(e => e.Address)
                 .HasMaxLength(255)
                 .HasColumnName("address");
