@@ -50,7 +50,7 @@ public partial class ApplicationDbContext : DbContext
         modelBuilder.Entity<Company>(entity =>
         {
             entity.HasKey(e => e.Id).HasName("company_pkey");
-            entity.ToTable("company", "sgp");
+            entity.ToTable("company", "dbo");
 
             entity.Property(e => e.Id)
               .HasDefaultValueSql("nextval('company_company_id_seq'::regclass)")
@@ -73,7 +73,7 @@ public partial class ApplicationDbContext : DbContext
         {
             entity.HasKey(e => e.InvoiceId).HasName("invoices_pkey");
 
-            entity.ToTable("invoices", "sgp");
+            entity.ToTable("invoices", "dbo");
 
             entity.Property(e => e.InvoiceId)
                 .HasDefaultValueSql("nextval('invoices_invoice_id_seq'::regclass)")
@@ -109,7 +109,7 @@ public partial class ApplicationDbContext : DbContext
         {
             entity.HasKey(e => e.StatusId).HasName("invoice_status_pkey");
 
-            entity.ToTable("invoice_status", "sgp");
+            entity.ToTable("invoice_status", "dbo");
 
             entity.HasIndex(e => e.StatusName, "invoice_status_status_name_key").IsUnique();
 
@@ -128,7 +128,7 @@ public partial class ApplicationDbContext : DbContext
         {
             entity
                 .HasNoKey()
-                .ToTable("last_sequence_reset", "sgp");
+                .ToTable("last_sequence_reset", "dbo");
 
             entity.Property(e => e.LastResetDate).HasColumnName("last_reset_date");
         });
@@ -137,7 +137,7 @@ public partial class ApplicationDbContext : DbContext
         {
             entity.HasKey(e => e.UnitId).HasName("measurement_units_pkey");
 
-            entity.ToTable("measurement_units", "sgp");
+            entity.ToTable("measurement_units", "dbo");
 
             entity.HasIndex(e => e.UnitName, "measurement_units_unit_name_key").IsUnique();
 
@@ -164,7 +164,7 @@ public partial class ApplicationDbContext : DbContext
         {
             entity.HasKey(e => e.PermissionId).HasName("permissions_pkey");
 
-            entity.ToTable("permissions", "sgp");
+            entity.ToTable("permissions", "dbo");
 
             entity.HasIndex(e => e.PermissionName, "permissions_permission_name_key").IsUnique();
 
@@ -183,7 +183,7 @@ public partial class ApplicationDbContext : DbContext
         {
             entity.HasKey(e => e.ProductId).HasName("products_pkey");
 
-            entity.ToTable("products", "sgp");
+            entity.ToTable("products", "dbo");
 
             entity.Property(e => e.ProductId)
                 .HasDefaultValueSql("nextval('products_product_id_seq'::regclass)")
@@ -201,7 +201,7 @@ public partial class ApplicationDbContext : DbContext
         {
             entity.HasKey(e => e.Productimageid).HasName("productimages_pkey");
 
-            entity.ToTable("productimages", "sgp");
+            entity.ToTable("productimages", "dbo");
 
             entity.HasIndex(e => e.Productid, "idx_productimages_productid");
 
@@ -220,7 +220,7 @@ public partial class ApplicationDbContext : DbContext
         {
             entity.HasKey(e => e.ProviderId).HasName("providers_pkey");
 
-            entity.ToTable("providers", "sgp");
+            entity.ToTable("providers", "dbo");
 
             entity.Property(e => e.ProviderId)
                 .HasDefaultValueSql("nextval('providers_provider_id_seq'::regclass)")
@@ -249,7 +249,7 @@ public partial class ApplicationDbContext : DbContext
         {
             entity.HasKey(e => e.ProviderProductId).HasName("provider_products_pkey");
 
-            entity.ToTable("provider_products", "sgp");
+            entity.ToTable("provider_products", "dbo");
 
             entity.HasIndex(e => new { e.ProductId, e.ProviderId }, "provider_products_unique").IsUnique();
 
@@ -283,7 +283,7 @@ public partial class ApplicationDbContext : DbContext
         {
             entity.HasKey(e => e.PurchaseOrderId).HasName("purchase_orders_pkey");
 
-            entity.ToTable("purchase_orders", "sgp");
+            entity.ToTable("purchase_orders", "dbo");
 
             entity.HasIndex(e => e.OrderNumber, "purchase_orders_order_number_key").IsUnique();
 
@@ -326,7 +326,7 @@ public partial class ApplicationDbContext : DbContext
         {
             entity.HasKey(e => new { e.PurchaseOrderId, e.ProviderProductId }).HasName("purchase_order_products_pkey");
 
-            entity.ToTable("purchase_order_products", "sgp");
+            entity.ToTable("purchase_order_products", "dbo");
 
             entity.Property(e => e.PurchaseOrderId).HasColumnName("purchase_order_id");
             entity.Property(e => e.ProviderProductId).HasColumnName("provider_product_id");
@@ -345,7 +345,7 @@ public partial class ApplicationDbContext : DbContext
         {
             entity.HasKey(e => e.StatusId).HasName("purchase_status_pkey");
 
-            entity.ToTable("purchase_status", "sgp");
+            entity.ToTable("purchase_status", "dbo");
 
             entity.HasIndex(e => e.StatusName, "purchase_status_status_name_key").IsUnique();
 
@@ -364,7 +364,7 @@ public partial class ApplicationDbContext : DbContext
         {
             entity.HasKey(e => e.RoleId).HasName("roles_pkey");
 
-            entity.ToTable("roles", "sgp");
+            entity.ToTable("roles", "dbo");
 
             entity.HasIndex(e => e.RoleName, "roles_role_name_key").IsUnique();
 
@@ -390,12 +390,12 @@ public partial class ApplicationDbContext : DbContext
                     j =>
                     {
                         j.HasKey("RoleId", "PermissionId").HasName("role_permissions_pkey");
-                        j.ToTable("role_permissions", "sgp");
+                        j.ToTable("role_permissions", "dbo");
                         j.IndexerProperty<int>("RoleId").HasColumnName("role_id");
                         j.IndexerProperty<int>("PermissionId").HasColumnName("permission_id");
                     });
         });
-        modelBuilder.HasSequence("order_seq", "sgp");
+        modelBuilder.HasSequence("order_seq", "dbo");
 
         OnModelCreatingPartial(modelBuilder);
     }
