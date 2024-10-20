@@ -1,0 +1,90 @@
+﻿using System;
+using Microsoft.AspNetCore.Mvc;
+using sgp_api.DTO;
+using sgp_api.Models;
+using sgp_api.Services;
+
+namespace sgp_api.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    public class TestsController: ControllerBase
+    {
+        private readonly PdfService _pdfService;
+        private readonly IEmailService _emailService;
+        private readonly ISendgridEmailService _sendgridService;
+        private readonly ILogger<TestsController> _logger;
+        private readonly PurchaseService _purchaseService;
+
+        public TestsController(PdfService pdfService, PurchaseService purchaseService, IEmailService emailService, ILogger<TestsController> logger, ISendgridEmailService sendgridService)
+		{
+            _pdfService = pdfService;
+            _emailService = emailService;
+            _logger = logger;
+            _sendgridService = sendgridService;
+            _purchaseService = purchaseService;
+        }
+
+        // Endpoint para probar la generación de PDF
+        [HttpGet("generate-pdf")]
+        public async Task<ActionResult> GeneratePdfTest()
+        {
+            var orderDetails = await _purchaseService.GetPurchaseOrderDetailsAsync("VV-10-00004");
+
+            // Generar el PDF usando el servicio
+            var pdfData = _pdfService.GeneratePurchaseOrderPdf(orderDetails);
+
+            // Retornar el PDF como un archivo descargable
+            return File(pdfData, "application/pdf", "orden_de_compra.pdf");
+        }
+
+        // Endpoint para probar el envio de correo SMPT
+        [HttpPost("send-email-smpt")]
+        public async Task<ActionResult> SendEmailTest([FromBody] EmailTestRequest request)
+        {
+
+            try
+            {
+                // Validar que el campo email no esté vacío
+                if (string.IsNullOrEmpty(request.Email))
+                {
+                    return BadRequest(new { message = "El campo 'email' es requerido." });
+                }
+
+                // Generar el PDF usando el servicio
+                await _emailService.SendWelcomeEmailAsync(request.Email, "Hola mundo", "123456");
+
+                _logger.LogInformation("Order approved and email sent successfully.");
+
+                return Ok(new { message = "Se ha enviado el correcto de forma exitosa" });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(400, ex.Message);
+            }
+
+        }
+
+        // Endpoint para probar el envio de correo por sendgrid
+        [HttpPost("send-email-sengrid")]
+        public async Task<ActionResult> SendEmailSengrid([FromBody] EmailTestRequest request)
+        {
+
+            try
+            {
+                await _sendgridService.SendEmailAsync(request.Email, "Orden aprobada", "Tu orden ha sido aprobada.");
+
+
+                _logger.LogInformation("Order approved and email sent successfully.");
+
+                return Ok(new { message = "Se ha enviado el correcto de forma exitosa" });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(400, ex.Message);
+            }
+
+        }
+    }
+}
+

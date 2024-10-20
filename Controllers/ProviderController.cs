@@ -22,6 +22,20 @@ namespace sgp_api.Controllers
             _providerServices = providerServices;
         }
 
+        // Endpoint para validar si el email existe
+        [HttpGet("validateEmail")]
+        public async Task<IActionResult> ValidateEmail(string email)
+        {
+            // Verificar si el email ya está registrado
+            var emailExists = await _context.Providers.AnyAsync(p => p.Email == email);
+            if (emailExists)
+            {
+                return Ok(new { exist = true });
+            }
+
+            return Ok(new { exist = false });
+        }
+
         [Route("Search")]
         [HttpPost]
         public async Task<ActionResult<IEnumerable<Provider>>> SearchProviders([FromBody] SearchProviderDto searchDto)

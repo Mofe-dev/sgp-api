@@ -96,6 +96,65 @@ namespace sgp_api.Services
 
             }).ToListAsync();
         }
+
+        public async Task<PdfOrderDetailDto> GetPurchaseOrderDetailsAsync(string orderNumber)
+        {
+            var companyDetail = await _context.Companies.FirstOrDefaultAsync();
+
+            var order = await _context.PurchaseOrders
+                .Include(po => po.Provider)
+                .Include(po => po.PurchaseOrderProducts)
+                    .ThenInclude(pop => pop.ProviderProduct)
+                    .ThenInclude(pp => pp.Product)
+                .Include(po => po.PurchaseOrderProducts)
+                    .ThenInclude(pop => pop.ProviderProduct)
+                    .ThenInclude(pp => pp.Unit)
+                .Where(po => po.OrderNumber == orderNumber)
+                .AsNoTracking()  // Sin seguimiento
+                .FirstOrDefaultAsync();
+
+            if (order == null)
+            {
+                throw new Exception($"Order with number {orderNumber} not found.");
+            }
+
+            var orderDetails = new PdfOrderDetailDto
+            {
+                Name = companyDetail.Name,
+                Address = companyDetail.Address,
+                Phone = companyDetail.Phone,
+                Email = companyDetail.Email,
+
+                ProviderName = order.Provider.ProviderName,
+                ProviderAddress = order.Provider.Address,
+                ProviderPhone = order.Provider.Phone,
+                ProviderEmail = order.Provider.Email,
+                Ruc = order.Provider.Ruc,
+
+                OrderNumber = order.OrderNumber,
+                PurchaseDate = order.PurchaseDate,
+                SubTotal = order.PurchaseOrderProducts.Sum(pop => pop.Quantity * pop.ProviderProduct.Price ?? 0),
+                ITBMS = order.PurchaseOrderProducts.Sum(pop => pop.Quantity * pop.ProviderProduct.Price ?? 0) * 0.07M,
+                Total = order.PurchaseOrderProducts.Sum(pop => pop.Quantity * pop.ProviderProduct.Price ?? 0) * 1.07M,
+                
+
+                Products = order.PurchaseOrderProducts.Select(pop => new PurchaseOrderProductDetailDto
+                {
+                    ProductName = pop.ProviderProduct.Product.ProductName,
+                    Description = pop.ProviderProduct.Product.Description,
+                    Quantity = pop.Quantity,
+                    Price = pop.ProviderProduct.Price ?? 0,
+                    UnitName = pop.ProviderProduct.Unit.UnitName,
+                    TotalPrice = (pop.Quantity * pop.ProviderProduct.Price) ?? 0
+                }).ToList(),
+                Notes = order.Notes
+
+                
+            };
+
+            return orderDetails;
+        }
+
     }
 }
 

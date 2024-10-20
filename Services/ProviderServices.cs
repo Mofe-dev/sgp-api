@@ -61,6 +61,7 @@ namespace sgp_api.Services
                     ProviderName = p.ProviderName,
                     Ruc = p.Ruc,
                     Address = p.Address,
+                    Email = p.Email,
                     Phone = p.Phone,
                     Active = p.Active,
                     Products = p.ProviderProducts.Select(r => new ProviderProductDto
