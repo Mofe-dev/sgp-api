@@ -15,6 +15,15 @@ public class ApiKeyMiddleware
 
     public async Task InvokeAsync(HttpContext context, IConfiguration configuration)
     {
+
+        // Verificar si la solicitud es para Swagger
+        var path = context.Request.Path;
+        if (path.StartsWithSegments("/swagger") || path.StartsWithSegments("/swagger/index.html"))
+        {
+            await _next(context);
+            return;
+        }
+
         // Obtiene la API Key del appsettings
         var apiKey = configuration.GetValue<string>("ApiKey");
 
