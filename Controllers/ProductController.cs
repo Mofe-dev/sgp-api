@@ -5,6 +5,7 @@ using sgp_api.Models;
 using sgp_api.DTO;
 using sgp_api.Services;
 using Microsoft.Graph.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace sgp_api.Controllers
 {
@@ -49,6 +50,7 @@ namespace sgp_api.Controllers
             return products;
         }
 
+        
         [Route("MeasurementUnits")]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<MeasurementUnit>>> GetMeasurementUnits()
