@@ -37,7 +37,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("CorsPolicy", builder =>
     {
-        builder.WithOrigins("http://localhost:3000") // La URL de tu cliente Next.js
+        builder.WithOrigins("http://localhost:3000", "https://sgp-felrichdev.azurewebsites.net") // La URL de tu cliente Next.js
                .AllowAnyMethod()
                .AllowAnyHeader()
                .AllowCredentials();
@@ -64,15 +64,10 @@ builder.Services.AddScoped<ISendgridEmailService, SendGridEmailService>();
 var app = builder.Build();
 
 /// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
+app.UseSwagger();
+app.UseSwaggerUI();
 
-    // Hello world comment test
-}
-
-//app.UseHttpsRedirection();
+app.UseHttpsRedirection();
 
 app.UseRouting(); // Asegúrate de que UseRouting esté antes de UseCors
 
