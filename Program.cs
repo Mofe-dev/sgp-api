@@ -4,6 +4,10 @@ using sgp_api.Models;
 using sgp_api.Services;
 using sgp_api.Hubs;
 using QuestPDF.Infrastructure;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Identity.Web;
+using Microsoft.OpenApi.Models;
+using AspNetCoreRateLimit;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,7 +20,36 @@ QuestPDF.Settings.License = LicenseType.Community;
 // Add services to the container.
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+//builder.Services.AddSwaggerGen();
+
+builder.Services.AddSwaggerGen(c =>
+{
+    c.SwaggerDoc("v1", new OpenApiInfo { Title = "SGP API", Version = "v1" });
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        In = ParameterLocation.Header,
+        Description = "Please enter JWT with Bearer into field",
+        Name = "Authorization",
+        Type = SecuritySchemeType.ApiKey,
+        BearerFormat = "JWT",
+        Scheme = "Bearer"
+    });
+    c.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference
+                {
+                    Type = ReferenceType.SecurityScheme,
+                    Id = "Bearer"
+                }
+            },
+            new string[] { }
+        }
+    });
+});
+
 
 // Load configuration from appsettings.json
 builder.Configuration.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
@@ -46,6 +79,8 @@ builder.Services.AddCors(options =>
 
 
 
+
+
 // Add services
 builder.Services.AddScoped<ProductService>();
 builder.Services.AddScoped<PurchaseService>();
@@ -58,10 +93,25 @@ builder.Services.AddSignalR();
 builder.Services.AddScoped<PdfService>();
 builder.Services.AddScoped<ISendgridEmailService, SendGridEmailService>();
 
+// Agrega los servicios necesarios para rate limiting
+builder.Services.AddOptions();
+builder.Services.AddMemoryCache();
+builder.Services.Configure<IpRateLimitOptions>(builder.Configuration.GetSection("IpRateLimiting"));
+builder.Services.AddSingleton<IIpPolicyStore, MemoryCacheIpPolicyStore>();
+builder.Services.AddSingleton<IRateLimitCounterStore, MemoryCacheRateLimitCounterStore>();
+builder.Services.AddSingleton<IRateLimitConfiguration, RateLimitConfiguration>();
+builder.Services.AddSingleton<IProcessingStrategy, AsyncKeyLockProcessingStrategy>();
+
 
 
 
 var app = builder.Build();
+
+// Usa el middleware de rate limiting
+app.UseIpRateLimiting();
+
+// Agrega el middleware de la API Key
+app.UseMiddleware<ApiKeyMiddleware>();
 
 /// Configure the HTTP request pipeline.
 app.UseSwagger();
@@ -73,7 +123,8 @@ app.UseRouting(); // Asegúrate de que UseRouting esté antes de UseCors
 
 app.UseCors("CorsPolicy");
 
-app.UseAuthorization(); // Si estás utilizando autorización
+//app.UseAuthentication();
+//app.UseAuthorization(); // Si estás utilizando autorización
 
 // Add this line to map controllers
 app.MapControllers();
