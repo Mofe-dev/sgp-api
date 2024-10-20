@@ -1,7 +1,7 @@
 trigger:
   branches:
     include:
-      - stable
+      - main
 
 pool:
   vmImage: 'ubuntu-latest'  # Cambia a 'ubuntu-latest' si tu App Service está en Linux
