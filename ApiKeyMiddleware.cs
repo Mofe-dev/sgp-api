@@ -16,6 +16,13 @@ public class ApiKeyMiddleware
     public async Task InvokeAsync(HttpContext context, IConfiguration configuration)
     {
 
+        // Permite solicitudes preflight
+        if (context.Request.Method == HttpMethods.Options)
+        {
+            context.Response.StatusCode = StatusCodes.Status204NoContent;
+            return;
+        }
+
         // Verificar si la solicitud es para Swagger
         var path = context.Request.Path;
         if (path.StartsWithSegments("/swagger") || path.StartsWithSegments("/swagger/index.html"))

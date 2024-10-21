@@ -107,8 +107,13 @@ builder.Services.AddSingleton<IProcessingStrategy, AsyncKeyLockProcessingStrateg
 
 var app = builder.Build();
 
+app.UseCors("CorsPolicy");
+
 // Usa el middleware de rate limiting
-app.UseIpRateLimiting();
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/notifications"),
+    appBuilder => appBuilder.UseIpRateLimiting()
+);
 
 // Agrega el middleware de la API Key
 app.UseMiddleware<ApiKeyMiddleware>();
@@ -121,7 +126,7 @@ app.UseHttpsRedirection();
 
 app.UseRouting(); // Asegúrate de que UseRouting esté antes de UseCors
 
-app.UseCors("CorsPolicy");
+
 
 //app.UseAuthentication();
 //app.UseAuthorization(); // Si estás utilizando autorización
