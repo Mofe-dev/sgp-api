@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace sgp_api.Models;
 
@@ -284,7 +285,7 @@ public partial class ApplicationDbContext : DbContext
             entity.HasKey(e => e.PurchaseOrderId).HasName("purchase_orders_pkey");
 
             entity.ToTable("purchase_orders", "dbo");
-
+            entity.ToTable(tb => tb.HasTrigger("update_order_number_on_approval"));
             entity.HasIndex(e => e.OrderNumber, "purchase_orders_order_number_key").IsUnique();
 
             entity.Property(e => e.PurchaseOrderId)

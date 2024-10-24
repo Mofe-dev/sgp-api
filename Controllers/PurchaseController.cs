@@ -134,6 +134,10 @@ namespace sgp_api.Controllers
                 await _hubContext.Clients.Group("Admin").SendAsync("ReceiveNotification", notificationMessage);
                 _logger.LogInformation($"Notificación enviada a los administradores: {notificationMessage}");
 
+                // Enviar actualización al dashboard
+                await _hubContext.Clients.All.SendAsync("ReceiveOrderUpdate", purchaseOrderDto);
+                _logger.LogInformation($"Actualización enviada al dashboard: {order}");
+
                 // Devolver el DTO en lugar de la entidad
                 return Ok(purchaseOrderDto);
             }
@@ -191,7 +195,7 @@ namespace sgp_api.Controllers
 
                 _logger.LogInformation("Order approved and email sent successfully.");
 
-                return Ok(new { message = "Order approved and email sent successfully", orderNumber = order.OrderNumber });
+                return Ok(new { message = "Order approved and email sent successfully", orderNumber = updatedOrder.OrderNumber });
             }
             catch (Exception ex)
             {

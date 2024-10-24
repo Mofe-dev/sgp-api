@@ -91,6 +91,14 @@ namespace sgp_api.Controllers
         [HttpPost]
         public async Task<ActionResult<ProductDto>> PostProduct([FromForm] CreateProductDto productDto)
         {
+            _logger.LogInformation("Received product creation request: {@productDto}", productDto);
+
+            if (string.IsNullOrEmpty(productDto.ProductName))
+            {
+                _logger.LogWarning("ProductName is missing");
+                return BadRequest("The ProductName field is required.");
+            }
+
             var product = new Product
             {
                 ProductName = productDto.ProductName,

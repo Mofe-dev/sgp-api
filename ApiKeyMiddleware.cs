@@ -19,6 +19,10 @@ public class ApiKeyMiddleware
         // Permite solicitudes preflight
         if (context.Request.Method == HttpMethods.Options)
         {
+            context.Response.Headers.Add("Access-Control-Allow-Origin", "http://localhost:3000");
+            context.Response.Headers.Add("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+            context.Response.Headers.Add("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-KEY");
+            context.Response.Headers.Add("Access-Control-Allow-Credentials", "true");
             context.Response.StatusCode = StatusCodes.Status204NoContent;
             return;
         }
@@ -26,6 +30,14 @@ public class ApiKeyMiddleware
         // Verificar si la solicitud es para Swagger
         var path = context.Request.Path;
         if (path.StartsWithSegments("/swagger") || path.StartsWithSegments("/swagger/index.html"))
+        {
+            await _next(context);
+            return;
+        }
+
+        // Verificar si la solicitud es para Swagger
+       
+        if (path.StartsWithSegments("/notifications"))
         {
             await _next(context);
             return;

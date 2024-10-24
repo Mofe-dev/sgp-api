@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Security.Claims;
 using sgp_api.Services;
 using System.IdentityModel.Tokens.Jwt;
+using sgp_api.DTO;
 
 namespace sgp_api.Hubs;
 public class NotificationHub : Hub
@@ -60,6 +61,12 @@ public class NotificationHub : Hub
     public async Task SendNotificationToRole(string role, string message)
     {
         await Clients.Group(role).SendAsync("ReceiveNotification", message);
+    }
+
+    // Método para enviar actualizaciones de órdenes al dashboard
+    public async Task SendOrderUpdate(PurchaseOrderDto order)
+    {
+        await Clients.All.SendAsync("ReceiveOrderUpdate", order);
     }
 
 
