@@ -93,25 +93,32 @@ builder.Services.AddSignalR();
 builder.Services.AddScoped<PdfService>();
 builder.Services.AddScoped<ISendgridEmailService, SendGridEmailService>();
 
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAd"));
+
 // Agrega los servicios necesarios para rate limiting
-builder.Services.AddOptions();
-builder.Services.AddMemoryCache();
-builder.Services.Configure<IpRateLimitOptions>(builder.Configuration.GetSection("IpRateLimiting"));
-builder.Services.AddSingleton<IIpPolicyStore, MemoryCacheIpPolicyStore>();
-builder.Services.AddSingleton<IRateLimitCounterStore, MemoryCacheRateLimitCounterStore>();
-builder.Services.AddSingleton<IRateLimitConfiguration, RateLimitConfiguration>();
-builder.Services.AddSingleton<IProcessingStrategy, AsyncKeyLockProcessingStrategy>();
+//builder.Services.AddOptions();
+//builder.Services.AddMemoryCache();
+//builder.Services.Configure<IpRateLimitOptions>(builder.Configuration.GetSection("IpRateLimiting"));
+//builder.Services.AddSingleton<IIpPolicyStore, MemoryCacheIpPolicyStore>();
+//builder.Services.AddSingleton<IRateLimitCounterStore, MemoryCacheRateLimitCounterStore>();
+//builder.Services.AddSingleton<IRateLimitConfiguration, RateLimitConfiguration>();
+//builder.Services.AddSingleton<IProcessingStrategy, AsyncKeyLockProcessingStrategy>();
 
 
 
 
 var app = builder.Build();
 
-// Usa el middleware de rate limiting
-app.UseIpRateLimiting();
 
-// Agrega el middleware de la API Key
-app.UseMiddleware<ApiKeyMiddleware>();
+
+// Usa el middleware de rate limiting
+//app.UseWhen(
+//    context => !context.Request.Path.StartsWithSegments("/notifications"),
+//    appBuilder => appBuilder.UseIpRateLimiting()
+//);
+
+
 
 /// Configure the HTTP request pipeline.
 app.UseSwagger();
@@ -119,12 +126,16 @@ app.UseSwaggerUI();
 
 app.UseHttpsRedirection();
 
-app.UseRouting(); // Asegúrate de que UseRouting esté antes de UseCors
-
+app.UseRouting();
 app.UseCors("CorsPolicy");
+// Agrega el middleware de la API Key
+app.UseMiddleware<ApiKeyMiddleware>();
+app.UseAuthentication(); // Si se requiere autenticación
+app.UseAuthorization();  // Si se requiere autorización
 
-//app.UseAuthentication();
-//app.UseAuthorization(); // Si estás utilizando autorización
+
+
+
 
 // Add this line to map controllers
 app.MapControllers();
