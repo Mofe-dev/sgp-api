@@ -15,14 +15,16 @@ namespace sgp_api.Controllers
         private readonly ISendgridEmailService _sendgridService;
         private readonly ILogger<TestsController> _logger;
         private readonly PurchaseService _purchaseService;
+        private readonly BlobService _blobService;
 
-        public TestsController(PdfService pdfService, PurchaseService purchaseService, IEmailService emailService, ILogger<TestsController> logger, ISendgridEmailService sendgridService)
+        public TestsController(PdfService pdfService, BlobService blobService, PurchaseService purchaseService, IEmailService emailService, ILogger<TestsController> logger, ISendgridEmailService sendgridService)
 		{
             _pdfService = pdfService;
             _emailService = emailService;
             _logger = logger;
             _sendgridService = sendgridService;
             _purchaseService = purchaseService;
+            _blobService = blobService;
         }
 
         // Endpoint para probar la generación de PDF
@@ -31,8 +33,11 @@ namespace sgp_api.Controllers
         {
             var orderDetails = await _purchaseService.GetPurchaseOrderDetailsAsync("VV-10-00004");
 
+            // Obtener el logo como un arreglo de bytes desde Azure Blob Storage
+            byte[] logoBytes = await _blobService.GetBlobAsync("company", "vv_logo.png");
+
             // Generar el PDF usando el servicio
-            var pdfData = _pdfService.GeneratePurchaseOrderPdf(orderDetails);
+            var pdfData = _pdfService.GeneratePurchaseOrderPdf(orderDetails, logoBytes);
 
             // Retornar el PDF como un archivo descargable
             return File(pdfData, "application/pdf", "orden_de_compra.pdf");

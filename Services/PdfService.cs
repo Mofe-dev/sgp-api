@@ -9,21 +9,12 @@ namespace sgp_api.Services
 {
     public class PdfService
     {
-        public byte[] GeneratePurchaseOrderPdf(PdfOrderDetailDto orderDetails)
+        public byte[] GeneratePurchaseOrderPdf(PdfOrderDetailDto orderDetails, byte[] logoUrl)
         {
 
             try
             {
-                var isProduction = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Production";
-                var logoPath = isProduction
-                    ? Path.Combine("/home/site/wwwroot/Images", "vv_logo.png")  // Ruta en Azure
-                    : Path.Combine(Directory.GetCurrentDirectory(), "Images", "vv_logo.png");  // Ruta local
-
-
-                if (!File.Exists(logoPath))
-                {
-                    throw new FileNotFoundException("Logo not found at the specified path.");
-                }
+                
 
                 // Definir el formato de moneda que se quiere usar
                 var currencyFormat = new CultureInfo("en-US"); // Para $19.99, como se usa en EE. UU.
@@ -44,7 +35,7 @@ namespace sgp_api.Services
                                 row.RelativeColumn(1)
                                     .Column(column =>
                                     {
-                                        column.Item().Image(logoPath, ImageScaling.FitArea); // Logo
+                                        column.Item().Image(logoUrl, ImageScaling.FitArea); // Logo
                                     });
 
                                 row.RelativeColumn(2)
