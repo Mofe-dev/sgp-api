@@ -220,8 +220,8 @@ namespace sgp_api.Controllers
                 }
                 catch (Exception pdfEx)
                 {
-                    _logger.LogError($"Error generating PDF for OrderNumber {updatedOrder.OrderNumber}: {pdfEx.Message}");
-                    return StatusCode(500, new { message = "Failed to generate PDF for the order." });
+                    _logger.LogError($"Error generating PDF for OrderNumber {updatedOrder.OrderNumber}. Details: {pdfEx}");
+                    return StatusCode(500, new { message = "Failed to generate PDF for the order.", error = pdfEx.Message });
                 }
 
                 // Enviar el correo con el PDF adjunto
