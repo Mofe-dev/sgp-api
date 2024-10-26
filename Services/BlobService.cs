@@ -90,6 +90,20 @@ namespace sgp_api.Services
             // Eliminar el blob
             await blobClient.DeleteIfExistsAsync();
         }
+
+        public async Task<byte[]> GetBlobAsync(string containerName, string blobName)
+        {
+            var blobServiceClient = new BlobServiceClient(_configuration["AzureStorage:ConnectionString"]);
+            var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
+            var blobClient = containerClient.GetBlobClient(blobName);
+
+            var response = await blobClient.DownloadAsync();
+            using (var memoryStream = new MemoryStream())
+            {
+                await response.Value.Content.CopyToAsync(memoryStream);
+                return memoryStream.ToArray();
+            }
+        }
     }
 }
 

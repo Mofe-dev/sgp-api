@@ -20,8 +20,9 @@ namespace sgp_api.Controllers
         private readonly IHubContext<NotificationHub> _hubContext;
         private readonly PdfService _pdfService;
         private readonly IEmailService _emailService;
+        private readonly BlobService _blobService;
 
-        public PurchaseController(ApplicationDbContext context, PurchaseService purchaseService, ILogger<PurchaseController> logger, IHubContext<NotificationHub> hubContext, PdfService pdfService, IEmailService emailService)
+        public PurchaseController(ApplicationDbContext context, BlobService blobService, PurchaseService purchaseService, ILogger<PurchaseController> logger, IHubContext<NotificationHub> hubContext, PdfService pdfService, IEmailService emailService)
 		{
 			_context = context;
 			_purchaseService = purchaseService;
@@ -29,6 +30,7 @@ namespace sgp_api.Controllers
             _hubContext = hubContext;
             _pdfService = pdfService;
             _emailService = emailService;
+            _blobService = blobService;
         }
 
 		[Route("Search")]
@@ -216,7 +218,9 @@ namespace sgp_api.Controllers
                 byte[] pdfAttachment;
                 try
                 {
-                    pdfAttachment = _pdfService.GeneratePurchaseOrderPdf(orderDetails);
+                    // Obtener el logo como un arreglo de bytes desde Azure Blob Storage
+                    byte[] logoBytes = await _blobService.GetBlobAsync("company", "vv_logo.png");
+                    pdfAttachment = _pdfService.GeneratePurchaseOrderPdf(orderDetails, logoBytes);
                 }
                 catch (Exception pdfEx)
                 {
