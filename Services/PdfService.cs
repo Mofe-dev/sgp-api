@@ -14,8 +14,11 @@ namespace sgp_api.Services
 
             try
             {
+                var isProduction = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Production";
+                var logoPath = isProduction
+                    ? Path.Combine("/home/site/wwwroot/Images", "vv_logo.png")  // Ruta en Azure
+                    : Path.Combine(Directory.GetCurrentDirectory(), "Images", "vv_logo.png");  // Ruta local
 
-                var logoPath = Path.Combine(Directory.GetCurrentDirectory(), "Images", "vv_logo.png");
 
                 if (!File.Exists(logoPath))
                 {
