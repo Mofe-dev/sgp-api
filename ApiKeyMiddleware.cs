@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Configuration;
 using System.Threading.Tasks;
 
+
 public class ApiKeyMiddleware
 {
     private readonly RequestDelegate _next;
@@ -14,24 +15,30 @@ public class ApiKeyMiddleware
 
     public async Task InvokeAsync(HttpContext context, IConfiguration configuration)
     {
-        // Encabezados comunes para CORS
-        context.Response.Headers.Add("Access-Control-Allow-Origin", "https://sgp-app.vercel.app");
-        context.Response.Headers.Add("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-        context.Response.Headers.Add("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-KEY");
-        context.Response.Headers.Add("Access-Control-Allow-Credentials", "true");
 
-        // Manejo de solicitudes preflight (OPTIONS)
+        // Permite solicitudes preflight
         if (context.Request.Method == HttpMethods.Options)
         {
+            context.Response.Headers.Add("Access-Control-Allow-Origin", "https://sgp-app.vercel.app");
+            context.Response.Headers.Add("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+            context.Response.Headers.Add("Access-Control-Allow-Headers", "Content-Type, Authorization, X-API-KEY");
+            context.Response.Headers.Add("Access-Control-Allow-Credentials", "true");
             context.Response.StatusCode = StatusCodes.Status204NoContent;
             return;
         }
 
-        // Permitir rutas específicas sin verificación de API Key
+        // Verificar si la solicitud es para Swagger
         var path = context.Request.Path;
-        if (path.StartsWithSegments("/swagger") ||
-            path.StartsWithSegments("/swagger/index.html") ||
-            path.StartsWithSegments("/notifications"))
+        if (path.StartsWithSegments("/swagger") || path.StartsWithSegments("/swagger/index.html"))
+        {
+            await _next(context);
+            return;
+        }
+
+        // Verificar si la solicitud es para Swagger
+
+        // Permitir solicitudes de negociación de SignalR sin API Key
+        if (path.StartsWithSegments("/api/notifications/negotiate"))
         {
             await _next(context);
             return;
@@ -43,7 +50,7 @@ public class ApiKeyMiddleware
         // Verifica si la solicitud tiene el header correcto
         if (!context.Request.Headers.TryGetValue(API_KEY_HEADER_NAME, out var extractedApiKey) || extractedApiKey != apiKey)
         {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            context.Response.StatusCode = 401; // Unauthorized
             await context.Response.WriteAsync("Unauthorized. Invalid API Key.");
             return;
         }
