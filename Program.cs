@@ -70,7 +70,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("CorsPolicy", builder =>
     {
-        builder.WithOrigins("http://localhost:3000", "https://sgp-felrichdev.azurewebsites.net") // La URL de tu cliente Next.js
+        builder.WithOrigins("http://localhost:3000", "https://sgp-felrichdev.azurewebsites.net", "https://sgp-app.vercel.app") // La URL de tu cliente Next.js
                .AllowAnyMethod()
                .AllowAnyHeader()
                .AllowCredentials();
