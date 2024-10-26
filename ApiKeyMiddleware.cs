@@ -29,21 +29,13 @@ public class ApiKeyMiddleware
 
         // Verificar si la solicitud es para Swagger
         var path = context.Request.Path;
-        if (path.StartsWithSegments("/swagger") || path.StartsWithSegments("/swagger/index.html"))
+        if (path.StartsWithSegments("/swagger") || path.StartsWithSegments("/swagger/index.html" ) || path.StartsWithSegments("/notifications"))
         {
             await _next(context);
             return;
         }
 
-        // Verificar si la solicitud es para Swagger
-
-        // Permitir solicitudes de negociación de SignalR sin API Key
-        if (path.StartsWithSegments("/api/notifications/negotiate"))
-        {
-            await _next(context);
-            return;
-        }
-
+        
         // Obtiene la API Key del appsettings
         var apiKey = configuration.GetValue<string>("ApiKey");
 
