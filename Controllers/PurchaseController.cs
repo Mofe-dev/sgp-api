@@ -111,6 +111,7 @@ namespace sgp_api.Controllers
                 await transaction.CommitAsync();
 
                 // Mapear la entidad `PurchaseOrder` a `PurchaseOrderDto`
+#pragma warning disable CS8619 // Nullability of reference types in value doesn't match target type.
                 var purchaseOrderDto = new PurchaseOrderDto
                 {
                     PurchaseOrderId = order.PurchaseOrderId,
@@ -125,6 +126,7 @@ namespace sgp_api.Controllers
                         Quantity = p.Quantity
                     }).ToList()
                 };
+#pragma warning restore CS8619 // Nullability of reference types in value doesn't match target type.
 
                 _logger.LogInformation("Order created successfully.");
 
@@ -175,27 +177,72 @@ namespace sgp_api.Controllers
                 order.Approved = true;
 
                 // Guardar los cambios
-                await _context.SaveChangesAsync(); // Esto disparará el trigger en PostgreSQL
+                try
+                {
+                    await _context.SaveChangesAsync(); // Esto disparará el trigger en la base de datos
+                }
+                catch (DbUpdateException dbEx)
+                {
+                    _logger.LogError($"Database error while saving changes: {dbEx.Message}");
+                    await transaction.RollbackAsync();
+                    return StatusCode(500, new { message = "Failed to update order in the database." });
+                }
 
                 // Confirmar la transacción
-                await transaction.CommitAsync();
+                try
+                {
+                    await transaction.CommitAsync();
+                }
+                catch (Exception commitEx)
+                {
+                    _logger.LogError($"Error committing transaction: {commitEx.Message}");
+                    return StatusCode(500, new { message = "Failed to commit the transaction." });
+                }
 
                 var updatedOrder = await _context.PurchaseOrders
                     .AsNoTracking()  // Sin seguimiento
                     .FirstOrDefaultAsync(o => o.PurchaseOrderId == id);
 
-                // Obtener la información completa de la orden utilizando el servicio
+                // Obtener la información completa de la orden
                 var orderDetails = await _purchaseService.GetPurchaseOrderDetailsAsync(updatedOrder.OrderNumber);
+                if (orderDetails == null)
+                {
+                    _logger.LogWarning($"Failed to retrieve order details for OrderNumber {updatedOrder.OrderNumber}.");
+                    return StatusCode(500, new { message = "Failed to retrieve order details." });
+                }
+
 
                 // Generar el PDF con los detalles de la orden
-                var pdfAttachment = _pdfService.GeneratePurchaseOrderPdf(orderDetails);
+                byte[] pdfAttachment;
+                try
+                {
+                    pdfAttachment = _pdfService.GeneratePurchaseOrderPdf(orderDetails);
+                }
+                catch (Exception pdfEx)
+                {
+                    _logger.LogError($"Error generating PDF for OrderNumber {updatedOrder.OrderNumber}: {pdfEx.Message}");
+                    return StatusCode(500, new { message = "Failed to generate PDF for the order." });
+                }
 
                 // Enviar el correo con el PDF adjunto
-                await _emailService.SendOrderApprovalEmailAsync(orderDetails.ProviderEmail, orderDetails.ProviderName, updatedOrder.OrderNumber, pdfAttachment);
+                try
+                {
+                    await _emailService.SendOrderApprovalEmailAsync(
+                        orderDetails.ProviderEmail,
+                        orderDetails.ProviderName,
+                        updatedOrder.OrderNumber,
+                        pdfAttachment
+                    );
+                }
+                catch (Exception emailEx)
+                {
+                    _logger.LogError($"Error sending email for OrderNumber {updatedOrder.OrderNumber}: {emailEx.Message}");
+                    return StatusCode(500, new { message = "Failed to send approval email." });
+                }
 
-                _logger.LogInformation("Order approved and email sent successfully.");
-
-                return Ok(new { message = "Order approved and email sent successfully", orderNumber = updatedOrder.OrderNumber });
+                _logger.LogInformation($"Order {updatedOrder.OrderNumber} approved and email sent successfully.");
+                return Ok(new { message = "Order approved and email sent successfully.", orderNumber = updatedOrder.OrderNumber });
+            
             }
             catch (Exception ex)
             {
