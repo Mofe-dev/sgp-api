@@ -39,13 +39,49 @@ namespace sgp_api.Controllers
                 .Where(o => o.StatusId == 2 && o.PurchaseDate >= startDate && o.PurchaseDate < endDate)
                 .CountAsync();
 
+            // Obtener el total de órdenes aprobadas en el mes seleccionado
+            var approvedOrders = await _context.PurchaseOrders
+                .Where(o => o.Approved == true && o.PurchaseDate >= startDate && o.PurchaseDate < endDate)
+                .CountAsync();
+
+            // Obtener la suma de los montos de órdenes aprobadas en el mes seleccionado
+            var totalApprovedAmount = await _context.PurchaseOrders
+                .Where(o => o.Approved == true && o.PurchaseDate >= startDate && o.PurchaseDate < endDate)
+                .SumAsync(o => o.Amount);
+
+
             var dashboardData = new DashboardDto
             {
                 TotalOrdersThisMonth = totalOrdersThisMonth,
-                PendingOrders = pendingOrders
+                PendingOrders = pendingOrders,
+                ApprovedOrders = approvedOrders,
+                TotalApprovedAmount = totalApprovedAmount
             };
 
             return Ok(dashboardData);
+        }
+
+        [HttpGet("monthly")]
+        public async Task<IActionResult> GetMonthlyOrders()
+        {
+            // Obtener el año actual
+            int currentYear = DateTime.Now.Year;
+
+            // Consultar la cantidad de órdenes por mes
+            var ordersPerMonth = await _context.PurchaseOrders
+                .Where(o => o.PurchaseDate.HasValue && o.PurchaseDate.Value.Year == currentYear)
+                .GroupBy(o => o.PurchaseDate.Value.Month)
+                .Select(g => new { Month = g.Key, Count = g.Count() })
+                .ToListAsync();
+
+            // Crear un array de 12 meses con la cantidad de órdenes
+            int[] monthlyOrders = new int[12];
+            foreach (var order in ordersPerMonth)
+            {
+                monthlyOrders[order.Month - 1] = order.Count;
+            }
+
+            return Ok(monthlyOrders);
         }
     }
 }
