@@ -1,4 +1,7 @@
 ﻿
+using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
+
 namespace sgp_api.DTO;
 
 public class ProductDto
@@ -21,6 +24,8 @@ public class CreateProductDto
 
 public class UpdateProductDto
 {
+    [Required]
+    [FromForm(Name = "ProductName")]
     public string ProductName { get; set; }
     public string? Description { get; set; }
     public bool? Active { get; set; }
@@ -31,6 +36,7 @@ public class UpdateProductDto
 public class SearchProductDto
 {
     public string? SearchText { get; set; }
+    public bool? Active { get; set; }
 }
 
 public class UnitDto

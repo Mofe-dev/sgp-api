@@ -42,6 +42,13 @@ namespace sgp_api.Services
             {
                 var searchTextLower = searchDto.SearchText.ToLower();
                 filters.Add(po => po.ProductName.ToLower().Contains(searchTextLower) || po.Description.ToLower().Contains(searchTextLower));
+                
+            }
+
+            // Verificar si el filtro de 'Active' no es nulo
+            if (searchDto.Active.HasValue)
+            {
+                query = query.Where(po => po.Active == searchDto.Active.Value);
             }
 
             foreach (var filter in filters)
