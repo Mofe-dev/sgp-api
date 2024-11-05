@@ -106,6 +106,7 @@ public partial class ApplicationDbContext : DbContext
                 .HasConstraintName("invoices_status_id_fkey");
         });
 
+
         modelBuilder.Entity<InvoiceStatus>(entity =>
         {
             entity.HasKey(e => e.StatusId).HasName("invoice_status_pkey");

@@ -30,6 +30,7 @@ namespace sgp_api.DTO
         public decimal Amount { get; set; }
         public DateTime? InvoiceDate { get; set; }
         public string? Notes { get; set; }
+        public List<IFormFile?> Files { get; set; } = new List<IFormFile?>();
     }
 
 

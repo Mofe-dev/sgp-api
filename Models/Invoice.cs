@@ -25,3 +25,15 @@ public partial class Invoice
 
     public virtual InvoiceStatus? Status { get; set; }
 }
+
+public class InvoiceFile
+{
+    public int InvoiceFileId { get; set; }
+    public int InvoiceId { get; set; }
+    public required string FileUrl { get; set; }
+    public required string FileType { get; set; }
+    public required string FileName { get; set; }
+    public DateTime UploadDate { get; set; } = DateTime.Now;
+
+    public Invoice? Invoice { get; set; } // Relación con la tabla de Invoices
+}
