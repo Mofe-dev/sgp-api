@@ -73,8 +73,8 @@ namespace sgp_api.Controllers
                     return BadRequest("At least one product is required.");
                 }
 
-                // Calcular el total de la orden
-                decimal totalAmount = 0;
+                // Calcular el subtotal de la orden
+                decimal subtotal = 0;
                 foreach (var purchaseOrderProduct in order.PurchaseOrderProducts)
                 {
                     // Buscar la relación entre el proveedor y el producto utilizando ProviderProductId
@@ -93,7 +93,7 @@ namespace sgp_api.Controllers
                     }
 
                     // Calcular subtotal por producto
-                    totalAmount += purchaseOrderProduct.Quantity * providerProduct.Price.Value;
+                    subtotal += purchaseOrderProduct.Quantity * providerProduct.Price.Value;
 
                     // Asignar el producto de proveedor a la orden de compra
                     purchaseOrderProduct.ProviderProduct = providerProduct;
@@ -101,6 +101,10 @@ namespace sgp_api.Controllers
                     // Asignar la referencia a PurchaseOrder
                     purchaseOrderProduct.PurchaseOrder = order;
                 }
+
+                // Calcular el impuesto y el total
+                decimal tax = subtotal * 0.07m; // 7% de impuesto
+                decimal totalAmount = subtotal + tax;
 
                 // Asignar el total calculado a la orden
                 order.Amount = totalAmount;
@@ -133,13 +137,13 @@ namespace sgp_api.Controllers
                 _logger.LogInformation("Order created successfully.");
 
                 // Enviar notificación a los administradores
-                string notificationMessage = $"Se ha registrado una nueva orden de compra del proveedor: {order.ProviderId}, a las {DateTime.Now.ToShortTimeString()}";
+                string notificationMessage = $"Orden registrada - {order.Provider.ProviderName}, a las {DateTime.Now.ToShortTimeString()}";
 
                 await _hubContext.Clients.Group("Admin").SendAsync("ReceiveNotification", notificationMessage);
                 _logger.LogInformation($"Notificación enviada a los administradores: {notificationMessage}");
 
                 // Enviar actualización al dashboard
-                await _hubContext.Clients.All.SendAsync("ReceiveOrderUpdate", purchaseOrderDto);
+                //await _hubContext.Clients.All.SendAsync("ReceiveOrderUpdate", purchaseOrderDto);
                 _logger.LogInformation($"Actualización enviada al dashboard: {order}");
 
                 // Devolver el DTO en lugar de la entidad
@@ -151,6 +155,80 @@ namespace sgp_api.Controllers
                 await transaction.RollbackAsync();
                 return StatusCode(500, "An error occurred while creating the order.");
             }
+        }
+
+        [HttpGet("{id}/details")]
+        public async Task<ActionResult<PurchaseOrderDetailsDto>> GetPurchaseOrderDetails(int id)
+        {
+            // Buscar la orden de compra por ID
+            var purchaseOrder = await _context.PurchaseOrders
+                .Include(po => po.Provider)
+                .Include(po => po.PurchaseOrderProducts)
+                    .ThenInclude(pop => pop.ProviderProduct)
+                        .ThenInclude(pp => pp.Product)
+                    .Include(po => po.PurchaseOrderProducts)
+                        .ThenInclude(pop => pop.ProviderProduct)
+                            .ThenInclude(pp => pp.Unit)
+                .FirstOrDefaultAsync(po => po.PurchaseOrderId == id);
+
+            // Verificar si la orden de compra no existe
+            if (purchaseOrder == null)
+            {
+                return NotFound($"Order with ID {id} not found.");
+            }
+
+            // Calcular subtotal y total con impuesto
+            var subtotal = purchaseOrder.PurchaseOrderProducts
+                .Where(pop => pop.ProviderProduct != null && pop.ProviderProduct.Price != null)
+                .Sum(pop => pop.Quantity * pop.ProviderProduct.Price.Value);
+
+            var tax = subtotal * 0.07m; // Calcular el 7% del subtotal
+            var total = subtotal + tax;
+
+            var balance = 0.0m;
+
+            // Sacamos el balance de la orden de compra
+            var lastInvoice = await _context.Invoices
+                            .Where(i => i.PurchaseOrderId == id)
+                            .OrderByDescending(i => i.InvoiceId) // O usa InvoiceId si es autoincremental
+                            .FirstOrDefaultAsync();
+
+            if (lastInvoice == null)
+            {
+                balance = purchaseOrder.Amount;
+            }else
+            {
+                balance = lastInvoice.Balance;
+            }
+
+            // Determinar si alguna factura tiene statusId = 1
+            bool isFullyPaid = await _context.Invoices
+                .AnyAsync(i => i.PurchaseOrderId == id && i.StatusId == 1);
+
+            // Mapear la orden de compra a un DTO
+            var orderDetailsDto = new PurchaseOrderDetailsDto
+            {
+                OrderNumber = purchaseOrder.OrderNumber,
+                PurchaseDate = purchaseOrder.PurchaseDate,
+                Notes = purchaseOrder.Notes,
+                Subtotal = subtotal,
+                Tax = tax,
+                TotalAmount = total,
+                Balance = balance,
+                IsFullyPaid = isFullyPaid,
+                ProviderName = purchaseOrder.Provider?.ProviderName ?? "N/A",
+                ProviderRuc = purchaseOrder.Provider?.Ruc ?? "N/A",
+                Products = purchaseOrder.PurchaseOrderProducts.Select(pop => new PurchaseOrderProductDto
+                {
+                    ProductName = pop.ProviderProduct?.Product?.ProductName ?? "N/A",
+                    Quantity = pop.Quantity,
+                    Price = pop.ProviderProduct?.Price ?? 0m,
+                    TotalPrice = pop.Quantity * (pop.ProviderProduct?.Price ?? 0m), // Calcular el total por producto
+                    UnitName = pop.ProviderProduct.Unit.UnitName ?? "N/A"
+                }).ToList()
+            };
+
+            return Ok(orderDetailsDto);
         }
 
 

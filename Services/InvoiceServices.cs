@@ -28,16 +28,31 @@ namespace sgp_api.Services
                 filters.Add(po => po.InvoiceDate == searchDto.InvoiceDate);
             }
 
+            if (searchDto.PurchaseOrderId.HasValue)
+            {
+                filters.Add(po => po.PurchaseOrderId == searchDto.PurchaseOrderId);
+            }
+
+            if (searchDto.StatusId.HasValue)
+            {
+                filters.Add(po => po.StatusId == searchDto.StatusId);
+            }
+
             foreach (var filter in filters)
             {
                 query = query.Where(filter);
             }
 
+            // Ordenar por PurchaseOrderId y luego por InvoiceDate ascendente
+            query = query.OrderBy(i => i.PurchaseOrderId).ThenBy(i => i.InvoiceDate);
+
+
             return await query.Select(i => new InvoiceDto
             {
-                InvoiceId = i.InvoiceId,
+                InvoiceId = i.InvoiceId ?? 0,
                 PurchaseOrderId = i.PurchaseOrderId,
                 InvoiceDate = i.InvoiceDate,
+                OrderAmount = i.PurchaseOrder.Amount,
                 Amount = i.Amount,
                 Balance = i.Balance,
                 StatusId = i.StatusId,

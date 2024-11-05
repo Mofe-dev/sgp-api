@@ -32,9 +32,10 @@ namespace sgp_api.DTO
         public int Quantity { get; set; }
         public string ProductName { get; set; } = string.Empty;
         public decimal Price { get; set; }
-        public int UnitId { get; set; }
+        public int? UnitId { get; set; }
         public string UnitName { get; set; } = string.Empty;
-        public List<string> Productimages { get; set; } = new List<string>(); // Lista de URLs de las imágenes
+        public decimal? TotalPrice { get; set; } // Nueva propiedad para el total
+        public List<string?> Productimages { get; set; } 
 
     }
 
@@ -61,9 +62,26 @@ namespace sgp_api.DTO
         public string UnitName { get; set; }
     }
 
-    
+    public class PurchaseOrderDetailsDto
+    {
+        public string OrderNumber { get; set; }
+        public DateTime? PurchaseDate { get; set; }
+        public string? Notes { get; set; }
+        public bool? Approved { get; set; }
+        public decimal Subtotal { get; set; } // Nuevo campo para el subtotal
+        public decimal Tax { get; set; } // Nuevo campo para el impuesto
+        public decimal TotalAmount { get; set; } // Total con el 7% de impuesto
+        public decimal Balance { get; set; }
+        public bool? IsFullyPaid { get; set; }
+        public string ProviderName { get; set; }
+        public string ProviderRuc { get; set; }
+        // Cambiar la propiedad Products a una lista de PurchaseOrderProductDto
+        public List<PurchaseOrderProductDto> Products { get; set; }
+    }
 
-   
+
+
+
 
 }
 

@@ -6,6 +6,7 @@ namespace sgp_api.DTO
         public DateTime? InvoiceDate { get; set; }
         public int? StatusId { get; set; }
         public string? InvoiceNumber { get; set; }
+        public int? PurchaseOrderId { get; set; }
     }
 
     public class InvoiceDto
@@ -13,6 +14,7 @@ namespace sgp_api.DTO
         public int InvoiceId { get; set; }
         public int? PurchaseOrderId { get; set; }
         public DateTime InvoiceDate { get; set; }
+        public decimal OrderAmount { get; set; }
         public decimal Amount { get; set; }
         public decimal Balance { get; set; }
         public int? StatusId { get; set; }
@@ -22,6 +24,14 @@ namespace sgp_api.DTO
         public string? StatusName { get; set; }
     }
 
-   
+    public class CreateInvoiceDto
+    {
+        public int PurchaseOrderId { get; set; }
+        public decimal Amount { get; set; }
+        public DateTime? InvoiceDate { get; set; }
+        public string? Notes { get; set; }
+    }
+
+
 }
 
