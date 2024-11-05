@@ -83,5 +83,28 @@ namespace sgp_api.Controllers
 
             return Ok(monthlyOrders);
         }
+
+        [HttpGet("monthlyInvoices")]
+        public async Task<IActionResult> GetMonthlyInvoices()
+        {
+            // Obtener el año actual
+            int currentYear = DateTime.Now.Year;
+
+            // Consultar la cantidad de facturas por mes
+            var invoicesPerMonth = await _context.Invoices
+                .Where(i => i.InvoiceDate.Year == currentYear)
+                .GroupBy(i => i.InvoiceDate.Month)
+                .Select(g => new { Month = g.Key, Count = g.Count() })
+                .ToListAsync();
+
+            // Crear un array de 12 meses con la cantidad de facturas
+            int[] monthlyInvoices = new int[12];
+            foreach (var invoice in invoicesPerMonth)
+            {
+                monthlyInvoices[invoice.Month - 1] = invoice.Count;
+            }
+
+            return Ok(monthlyInvoices);
+        }
     }
 }

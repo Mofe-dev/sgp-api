@@ -5,9 +5,9 @@ namespace sgp_api.Models;
 
 public partial class Invoice
 {
-    public int InvoiceId { get; set; }
+    public int? InvoiceId { get; set; }
 
-    public int? PurchaseOrderId { get; set; }
+    public int PurchaseOrderId { get; set; }
 
     public DateTime InvoiceDate { get; set; }
 
@@ -19,7 +19,7 @@ public partial class Invoice
 
     public string? Notes { get; set; }
 
-    public string InvoiceNumber { get; set; } = null!;
+    public string? InvoiceNumber { get; set; } = null!;
 
     public virtual PurchaseOrder? PurchaseOrder { get; set; }
 
