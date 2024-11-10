@@ -180,7 +180,7 @@ namespace sgp_api.Controllers
                     if (productImage != null)
                     {
                         // Remover la imagen del Blob Storage
-                        await _blobService.DeleteBlobAsync(imageUrl, "product-images");
+                        await _blobService.DeleteBlobAsync(imageUrl, "product-images", product.ProductId.ToString());
 
                         // Remover la imagen de la base de datos
                         _context.Productimages.Remove(productImage);
