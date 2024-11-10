@@ -106,5 +106,47 @@ namespace sgp_api.Controllers
 
             return Ok(monthlyInvoices);
         }
+
+
+        [HttpGet("invoices/monthly-summary")]
+        public async Task<ActionResult> GetMonthlyInvoiceSummary()
+        {
+            // Inicializar arrays de 12 meses con ceros
+            var amountData = Enumerable.Repeat(0m, 12).ToList();
+            var balanceData = Enumerable.Repeat(0m, 12).ToList();
+
+            // Agrupar datos por mes y año
+            var monthlyData = await _context.Invoices
+                .GroupBy(i => new { Month = i.InvoiceDate.Month, Year = i.InvoiceDate.Year })
+                .Select(g => new
+                {
+                    Year = g.Key.Year,
+                    Month = g.Key.Month,
+                    TotalAmount = g.Sum(i => i.Amount),
+                    TotalBalance = g.Sum(i => i.Balance)
+                })
+                .OrderBy(s => s.Year)
+                .ThenBy(s => s.Month)
+                .ToListAsync();
+
+            // Rellenar los datos en los arrays de acuerdo con el mes (índice - 1)
+            foreach (var data in monthlyData)
+            {
+                int monthIndex = data.Month - 1; // Convertir mes a índice (0 para enero, 1 para febrero, ...)
+                amountData[monthIndex] = data.TotalAmount;
+                balanceData[monthIndex] = data.TotalBalance;
+            }
+
+            // Formato de respuesta
+            var result = new
+            {
+                amount = amountData,
+                balance = balanceData
+            };
+
+            return Ok(result);
+        }
+
+
     }
 }

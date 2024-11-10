@@ -19,6 +19,7 @@ public partial class ApplicationDbContext : DbContext
     public virtual DbSet<Company> Companies { get; set; }
 
     public virtual DbSet<Invoice> Invoices { get; set; }
+    public virtual DbSet<InvoiceFile> InvoiceFiles { get; set; }
 
     public virtual DbSet<InvoiceStatus> InvoiceStatuses { get; set; }
 
@@ -44,7 +45,7 @@ public partial class ApplicationDbContext : DbContext
 
     public virtual DbSet<Role> Roles { get; set; }
 
-    
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -104,7 +105,48 @@ public partial class ApplicationDbContext : DbContext
             entity.HasOne(d => d.Status).WithMany(p => p.Invoices)
                 .HasForeignKey(d => d.StatusId)
                 .HasConstraintName("invoices_status_id_fkey");
+
+            // Configuración de la relación con InvoiceFile
+            entity.HasMany(d => d.InvoiceFiles)
+                .WithOne(f => f.Invoice)
+                .HasForeignKey(f => f.InvoiceId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
+
+        modelBuilder.Entity<InvoiceFile>(entity =>
+        {
+            entity.HasKey(e => e.InvoiceFileId).HasName("invoice_files_pkey");
+
+            entity.ToTable("invoice_files", "dbo");
+
+            entity.Property(e => e.InvoiceFileId)
+                .HasDefaultValueSql("nextval('invoice_files_invoice_file_id_seq'::regclass)")
+                .HasColumnName("invoice_file_id");
+            entity.Property(e => e.InvoiceId).HasColumnName("invoice_id");
+            entity.Property(e => e.FileUrl)
+                .IsRequired()
+                .HasMaxLength(500)
+                .HasColumnName("file_url");
+            entity.Property(e => e.FileType)
+                .HasMaxLength(100)
+                .HasColumnName("file_type");
+            entity.Property(e => e.FileName)
+                .HasMaxLength(255)
+                .HasColumnName("file_name");
+            entity.Property(e => e.UploadDate)
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("upload_date");
+
+            entity.HasOne(d => d.Invoice).WithMany(p => p.InvoiceFiles)
+                .HasForeignKey(d => d.InvoiceId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("invoice_files_invoice_id_fkey");
+        });
+
+
+
+
 
         modelBuilder.Entity<InvoiceStatus>(entity =>
         {

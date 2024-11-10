@@ -40,15 +40,30 @@ namespace sgp_api.Services
 
             var blobHttpHeaders = new BlobHttpHeaders { ContentType = contentType };
 
-            using (var optimizedStream = new MemoryStream())
-            {
-                // Optimizar la imagen
-                await OptimizeImageAsync(fileStream, optimizedStream, contentType);
+            // Validar si el archivo es una imagen basada en su tipo MIME
+            bool isImage = contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase);
 
-                // Subir la imagen optimizada
-                optimizedStream.Position = 0;
-                await blobClient.UploadAsync(optimizedStream, new BlobUploadOptions { HttpHeaders = blobHttpHeaders });
+            if (isImage)
+            {
+                using (var optimizedStream = new MemoryStream())
+                {
+                    // Optimizar la imagen
+                    await OptimizeImageAsync(fileStream, optimizedStream, contentType);
+
+                    // Subir la imagen optimizada
+                    optimizedStream.Position = 0;
+                    await blobClient.UploadAsync(optimizedStream, new BlobUploadOptions { HttpHeaders = blobHttpHeaders });
+                }
             }
+            else
+            {
+                // Subir la imagen optimizada
+                fileStream.Position = 0;
+                await blobClient.UploadAsync(fileStream, new BlobUploadOptions { HttpHeaders = blobHttpHeaders });
+
+            }
+
+            
 
 
 
@@ -78,18 +93,49 @@ namespace sgp_api.Services
             await image.SaveAsync(output, encoder);
         }
 
-        public async Task DeleteBlobAsync(string blobUrl, string containerName)
+        public async Task<bool> DeleteBlobAsync(string blobUrl, string containerName, string subdirectory)
         {
-            var blobServiceClient = new BlobServiceClient(_configuration["AzureStorage:ConnectionString"]);
-            var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
+            try
+            {
+                var blobServiceClient = new BlobServiceClient(_configuration["AzureStorage:ConnectionString"]);
+                var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
 
-            // Obtener el nombre del blob desde la URL
-            var blobName = blobUrl.Substring(blobUrl.LastIndexOf('/') + 1);
-            var blobClient = containerClient.GetBlobClient(blobName);
+                // Obtener el nombre del archivo desde la URL
+                var blobName = Uri.UnescapeDataString(subdirectory + "/" + blobUrl.Substring(blobUrl.LastIndexOf('/') + 1));
+                Console.WriteLine($"Nombre completo del blob extraído: {blobName}");
 
-            // Eliminar el blob
-            await blobClient.DeleteIfExistsAsync();
+                var blobClient = containerClient.GetBlobClient(blobName);
+
+                Console.WriteLine($"Comprobando si el blob '{blobName}' existe...");
+                var exists = await blobClient.ExistsAsync();
+                if (!exists.Value)
+                {
+                    Console.WriteLine("El blob no existe en el contenedor, no se necesita eliminar.");
+                    return false;
+                }
+
+                Console.WriteLine($"Intentando eliminar el blob '{blobName}'...");
+                var response = await blobClient.DeleteIfExistsAsync();
+                if (response.Value)
+                {
+                    Console.WriteLine("El blob fue eliminado exitosamente.");
+                }
+                else
+                {
+                    Console.WriteLine("No se pudo eliminar el blob.");
+                }
+
+                return response.Value;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error al intentar eliminar el blob: {ex.Message}");
+                return false;
+            }
         }
+
+
+
 
         public async Task<byte[]> GetBlobAsync(string containerName, string blobName)
         {

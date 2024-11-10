@@ -13,10 +13,12 @@ namespace sgp_api.Controllers
 	{
 		private readonly ApplicationDbContext _context;
 		private readonly InvoiceServices _invoiceService;
-		public InvoiceController(ApplicationDbContext context, InvoiceServices invoiceService)
+        private readonly BlobService _blobService;
+        public InvoiceController(ApplicationDbContext context, InvoiceServices invoiceService, BlobService blobService)
 		{
 			_context = context;
 			_invoiceService = invoiceService;
+            _blobService = blobService;
 		}
 
 		[Route("InvoiceStatus")]
@@ -96,21 +98,218 @@ namespace sgp_api.Controllers
             
             await _context.SaveChangesAsync();
 
-            // Mapear el resultado a un DTO para la respuesta
+            // Paso 4: Procesar y guardar los archivos en Blob Storage
+            var invoiceFiles = new List<InvoiceFile>();
+
+            string containerName = "invoices"; // El nombre del contenedor de blobs
+            string directoryName = invoice.InvoiceNumber; // Directorio para organizar archivos por factura
+
+
+            // Verificamos si ya existe algún archivo de este invoice en la base de datos
+            bool directoryExists = await _context.InvoiceFiles
+                .AnyAsync(f => f.InvoiceId == invoice.InvoiceId);
+
+            foreach (var file in invoiceDto.Files.Where(f => f != null))
+            {
+                var uniqueFileName = $"{Path.GetFileNameWithoutExtension(file.FileName)}_{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+
+                using (var fileStream = file.OpenReadStream())
+                {
+                    // Utilizamos el mismo `directoryName` para todos los archivos de esta factura
+                    var fileUrl = await _blobService.UploadBlobAsync(
+                        fileStream,
+                        uniqueFileName,
+                        file.ContentType,
+                        containerName,
+                        directoryName
+                    );
+
+                    var invoiceFile = new InvoiceFile
+                    {
+                        InvoiceId = invoice.InvoiceId,
+                        FileUrl = fileUrl,
+                        FileName = uniqueFileName,
+                        FileType = file.ContentType,
+                        UploadDate = DateTime.Now
+                    };
+                    invoiceFiles.Add(invoiceFile);
+                }
+            }
+
+            if (invoiceFiles.Any())
+            {
+                _context.InvoiceFiles.AddRange(invoiceFiles);
+                await _context.SaveChangesAsync();
+            }
+
+            // Mapear la factura y sus archivos a DTO para la respuesta
             var invoiceDtoResult = new InvoiceDto
             {
-                InvoiceId = invoice.InvoiceId ?? 0,
+                InvoiceId = invoice.InvoiceId,
                 InvoiceNumber = invoice.InvoiceNumber,
                 PurchaseOrderId = invoice.PurchaseOrderId,
                 Amount = invoice.Amount,
                 Balance = invoice.Balance,
                 InvoiceDate = invoice.InvoiceDate,
                 StatusId = invoice.StatusId,
-                Notes = invoice.Notes
+                Notes = invoice.Notes,
+#pragma warning disable CS8619 // Nullability of reference types in value doesn't match target type.
+                Files = invoiceFiles.Select(f => new InvoiceFileDto
+                {
+                    InvoiceFileId = f.InvoiceFileId,
+                    FileUrl = f.FileUrl,
+                    FileName = f.FileName,
+                    FileType = f.FileType,
+                    UploadDate = f.UploadDate
+                }).ToList()
             };
 
             return Ok(invoiceDtoResult);
         }
+
+
+        [HttpGet("{invoiceId}/files")]
+        public async Task<ActionResult<List<InvoiceFileDto>>> GetInvoiceFiles(int invoiceId)
+        {
+            // Verificar si la factura existe
+            var invoiceExists = await _context.Invoices.AnyAsync(i => i.InvoiceId == invoiceId);
+            if (!invoiceExists)
+            {
+                return NotFound($"Invoice with ID {invoiceId} not found.");
+            }
+
+            // Obtener todos los archivos relacionados con la factura
+            var invoiceFiles = await _context.InvoiceFiles
+                .Where(f => f.InvoiceId == invoiceId)
+                .Select(f => new InvoiceFileDto
+                {
+                    InvoiceFileId = f.InvoiceFileId,
+                    InvoiceId = f.InvoiceId,
+                    FileUrl = f.FileUrl,
+                    FileName = f.FileName,
+                    FileType = f.FileType,
+                    UploadDate = f.UploadDate
+                })
+                .ToListAsync();
+
+            return Ok(invoiceFiles);
+        }
+
+        [HttpPost("update-files")]
+        public async Task<ActionResult> UpdateInvoiceFiles([FromForm] UpdateInvoiceFilesDto updateFilesDto)
+        {
+            // Paso 1: Validar que la factura exista
+            var invoice = await _context.Invoices
+                .Include(i => i.InvoiceFiles)
+                .FirstOrDefaultAsync(i => i.InvoiceId == updateFilesDto.InvoiceId);
+
+            if (invoice == null)
+            {
+                return NotFound(new { message = $"Invoice with ID {updateFilesDto.InvoiceId} not found." });
+            }
+
+            var containerName = "invoices";
+            var directoryName = $"{invoice.InvoiceNumber}";
+
+            // Variables de seguimiento
+            var newInvoiceFiles = new List<InvoiceFile>();
+            var failedFiles = new List<string>();
+            var uploadedFiles = new List<string>();
+
+            // Paso 2: Procesar y guardar los nuevos archivos en Blob Storage
+            foreach (var file in updateFilesDto.NewFiles.Where(f => f != null))
+            {
+                var uniqueFileName = $"{Path.GetFileNameWithoutExtension(file.FileName)}_{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+
+                try
+                {
+
+                    using (var fileStream = file.OpenReadStream())
+                    {
+                        var fileUrl = await _blobService.UploadBlobAsync(
+                            fileStream,
+                            uniqueFileName,
+                            file.ContentType,
+                            containerName,
+                            directoryName
+                        );
+
+                        var newFileRecord = new InvoiceFile
+                        {
+                            InvoiceId = invoice.InvoiceId,
+                            FileUrl = fileUrl,
+                            FileName = uniqueFileName,
+                            FileType = file.ContentType,
+                            UploadDate = DateTime.Now
+                        };
+                        newInvoiceFiles.Add(newFileRecord);
+                        uploadedFiles.Add(uniqueFileName);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    // Agregar archivo a la lista de archivos fallidos con mensaje de error
+                    failedFiles.Add($"{uniqueFileName}: {ex.Message}");
+                }
+            }
+
+            // Paso 3: Guardar los nuevos registros de archivos en la base de datos
+            if (newInvoiceFiles.Any())
+            {
+                _context.InvoiceFiles.AddRange(newInvoiceFiles);
+                await _context.SaveChangesAsync();
+            }
+
+            // Paso 4: Crear respuesta detallada con el estado de cada archivo
+            var response = new
+            {
+                message = "File processing completed.",
+                uploadedFiles,
+                failedFiles,
+                totalFilesProcessed = uploadedFiles.Count + failedFiles.Count,
+                successfulUploads = uploadedFiles.Count,
+                failedUploads = failedFiles.Count
+            };
+
+            return Ok(response);
+        }
+
+
+        [HttpDelete("files/{fileId}")]
+        public async Task<ActionResult> DeleteInvoiceFile(int fileId)
+        {
+            // Buscar el archivo en la base de datos
+            var file = await _context.InvoiceFiles
+                .Include(f => f.Invoice) // Asegurarse de incluir la relación con Invoice
+                .FirstOrDefaultAsync(f => f.InvoiceFileId == fileId);
+
+            if (file == null)
+            {
+                return NotFound(new { message = "Archivo no encontrado." });
+            }
+
+            // Intentar eliminar el archivo del Blob Storage
+            var containerName = "invoices";
+            var subdirectory = file.Invoice.InvoiceNumber; // Suponiendo que Invoice tiene el InvoiceNumber
+            var deletedFromBlob = await _blobService.DeleteBlobAsync(file.FileUrl, containerName, subdirectory);
+
+            if (!deletedFromBlob)
+            {
+                // Si no se eliminó en el blob, devuelve un error y no elimina de la base de datos
+                return StatusCode(500, new { message = "Error al eliminar el archivo en el almacenamiento de blobs o archivo no encontrado." });
+            }
+
+            // Eliminar el registro en la base de datos
+            _context.InvoiceFiles.Remove(file);
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = "Archivo eliminado exitosamente." });
+        }
+
+        
+
+
+
 
 
 

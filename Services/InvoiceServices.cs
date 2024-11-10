@@ -25,7 +25,7 @@ namespace sgp_api.Services
 
             if (searchDto.InvoiceDate.HasValue)
             {
-                filters.Add(po => po.InvoiceDate == searchDto.InvoiceDate);
+                filters.Add(po => po.InvoiceDate >= searchDto.InvoiceDate);
             }
 
             if (searchDto.PurchaseOrderId.HasValue)
@@ -49,7 +49,7 @@ namespace sgp_api.Services
 
             return await query.Select(i => new InvoiceDto
             {
-                InvoiceId = i.InvoiceId ?? 0,
+                InvoiceId = i.InvoiceId,
                 PurchaseOrderId = i.PurchaseOrderId,
                 InvoiceDate = i.InvoiceDate,
                 OrderAmount = i.PurchaseOrder.Amount,
