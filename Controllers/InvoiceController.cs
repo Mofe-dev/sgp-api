@@ -78,6 +78,7 @@ namespace sgp_api.Controllers
             {
                 PurchaseOrderId = invoiceDto.PurchaseOrderId,
                 Amount = invoiceDto.Amount,
+                InvoiceNumber = invoiceDto.InvoiceNumber,
                 Balance = newBalance,
                 InvoiceDate = invoiceDto.InvoiceDate ?? DateTime.Now,
                 Notes = invoiceDto.Notes,
@@ -86,10 +87,10 @@ namespace sgp_api.Controllers
 
             // Generar el número de factura de forma similar a la orden de compra
             // Ejemplo de formato: AÑO + MES + SECUENCIA
-            var currentYear = DateTime.Now.Year;
-            var currentMonth = DateTime.Now.Month.ToString("D2");
-            var sequence = await _context.Invoices.CountAsync() + 1; // Incremental
-            invoice.InvoiceNumber = $"INV-{currentYear}{currentMonth}-{sequence:D4}";
+            //var currentYear = DateTime.Now.Year;
+            //var currentMonth = DateTime.Now.Month.ToString("D2");
+            //var sequence = await _context.Invoices.CountAsync() + 1; // Incremental
+            //invoice.InvoiceNumber = $"INV-{currentYear}{currentMonth}-{sequence:D4}";
 
             // Agregar la factura al contexto
             _context.Invoices.Add(invoice);
@@ -102,7 +103,7 @@ namespace sgp_api.Controllers
             var invoiceFiles = new List<InvoiceFile>();
 
             string containerName = "invoices"; // El nombre del contenedor de blobs
-            string directoryName = invoice.InvoiceNumber; // Directorio para organizar archivos por factura
+            string directoryName = invoice.InvoiceId.ToString(); // Directorio para organizar archivos por factura
 
 
             // Verificamos si ya existe algún archivo de este invoice en la base de datos
@@ -209,7 +210,7 @@ namespace sgp_api.Controllers
             }
 
             var containerName = "invoices";
-            var directoryName = $"{invoice.InvoiceNumber}";
+            var directoryName = $"{invoice.InvoiceId}";
 
             // Variables de seguimiento
             var newInvoiceFiles = new List<InvoiceFile>();
@@ -290,7 +291,7 @@ namespace sgp_api.Controllers
 
             // Intentar eliminar el archivo del Blob Storage
             var containerName = "invoices";
-            var subdirectory = file.Invoice.InvoiceNumber; // Suponiendo que Invoice tiene el InvoiceNumber
+            var subdirectory = $"{file.Invoice.InvoiceId}";
             var deletedFromBlob = await _blobService.DeleteBlobAsync(file.FileUrl, containerName, subdirectory);
 
             if (!deletedFromBlob)

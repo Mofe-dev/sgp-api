@@ -37,6 +37,7 @@ namespace sgp_api.DTO
 
     public class CreateInvoiceDto
     {
+        public string InvoiceNumber { get; set; }
         public int PurchaseOrderId { get; set; }
         public decimal Amount { get; set; }
         public DateTime? InvoiceDate { get; set; }
