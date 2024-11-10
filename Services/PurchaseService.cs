@@ -35,9 +35,8 @@ namespace sgp_api.Services
 
             if (searchDto.PurchaseDate.HasValue)
             {
-                DateTime startDate = searchDto.PurchaseDate.Value.Date; // Fecha inicial
-                DateTime endDate = DateTime.Now.Date.AddDays(1).AddTicks(-1); // Final del día actual
-                filters.Add(po => po.PurchaseDate >= startDate && po.PurchaseDate <= endDate);
+               
+                filters.Add(po => po.PurchaseDate >= searchDto.PurchaseDate);
             }
 
             // Filtro por statusId
