@@ -291,39 +291,48 @@ namespace sgp_api.Controllers
                     return StatusCode(500, new { message = "Failed to retrieve order details." });
                 }
 
+                var message = "";
 
-                // Generar el PDF con los detalles de la orden
-                byte[] pdfAttachment;
-                try
+                if (orderDetails.ProviderEmail?.Length > 0)
                 {
-                    // Obtener el logo como un arreglo de bytes desde Azure Blob Storage
-                    byte[] logoBytes = await _blobService.GetBlobAsync("company", "vv_logo.png");
-                    pdfAttachment = _pdfService.GeneratePurchaseOrderPdf(orderDetails, logoBytes);
-                }
-                catch (Exception pdfEx)
-                {
-                    _logger.LogError($"Error generating PDF for OrderNumber {updatedOrder.OrderNumber}. Details: {pdfEx}");
-                    return StatusCode(500, new { message = "Failed to generate PDF for the order.", error = pdfEx.Message });
+                    // Generar el PDF con los detalles de la orden
+                    byte[] pdfAttachment;
+                    try
+                    {
+                        // Obtener el logo como un arreglo de bytes desde Azure Blob Storage
+                        byte[] logoBytes = await _blobService.GetBlobAsync("company", "vv_logo.png");
+                        pdfAttachment = _pdfService.GeneratePurchaseOrderPdf(orderDetails, logoBytes);
+                    }
+                    catch (Exception pdfEx)
+                    {
+                        _logger.LogError($"Error generating PDF for OrderNumber {updatedOrder.OrderNumber}. Details: {pdfEx}");
+                        return StatusCode(500, new { message = "Failed to generate PDF for the order.", error = pdfEx.Message });
+                    }
+
+                    // Enviar el correo con el PDF adjunto
+                    try
+                    {
+                        await _emailService.SendOrderApprovalEmailAsync(
+                            orderDetails.ProviderEmail,
+                            orderDetails.ProviderName,
+                            updatedOrder.OrderNumber,
+                            pdfAttachment
+                        );
+                    }
+                    catch (Exception emailEx)
+                    {
+                        _logger.LogError($"Error sending email for OrderNumber {updatedOrder.OrderNumber}: {emailEx.Message}");
+                        return StatusCode(500, new { message = "Failed to send approval email." });
+                    }
+
+                    message = "Order approved and email sent successfully.";
                 }
 
-                // Enviar el correo con el PDF adjunto
-                try
-                {
-                    await _emailService.SendOrderApprovalEmailAsync(
-                        orderDetails.ProviderEmail,
-                        orderDetails.ProviderName,
-                        updatedOrder.OrderNumber,
-                        pdfAttachment
-                    );
-                }
-                catch (Exception emailEx)
-                {
-                    _logger.LogError($"Error sending email for OrderNumber {updatedOrder.OrderNumber}: {emailEx.Message}");
-                    return StatusCode(500, new { message = "Failed to send approval email." });
-                }
+
+                message = "Order approved without email sent successfully.";
 
                 _logger.LogInformation($"Order {updatedOrder.OrderNumber} approved and email sent successfully.");
-                return Ok(new { message = "Order approved and email sent successfully.", orderNumber = updatedOrder.OrderNumber });
+                return Ok(new { message, orderNumber = updatedOrder.OrderNumber });
             
             }
             catch (Exception ex)
