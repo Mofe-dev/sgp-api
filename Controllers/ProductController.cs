@@ -27,8 +27,35 @@ namespace sgp_api.Controllers
             _logger = logger;
             _productService = productService;
             _blobService = blobService;
-            
+
         }
+
+        /// Endpoint para eliminar imágenes huérfanas de productos que ya no existen en la base de datos.
+        [HttpDelete("cleanup-product-images")]
+        public async Task<IActionResult> CleanupProductImages([FromQuery] bool simulateOnly = false)
+        {
+            try
+            {
+                // 🔹 Obtener los IDs de productos existentes en la base de datos
+                var existingProductIds = _context.Products
+                    .Select(p => p.ProductId.ToString())
+                    .ToHashSet();
+                var deletedFolders = await _blobService.CleanupUnusedProductImagesAsync(existingProductIds, simulateOnly);
+
+                return Ok(new
+                {
+                    message = simulateOnly
+                        ? "Modo simulación: Se listarían las carpetas a eliminar."
+                        : "Proceso de limpieza completado exitosamente.",
+                    deletedFolders
+                });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "Error en la limpieza de imágenes.", error = ex.Message });
+            }
+        }
+
 
         [Route("Search")]
         [HttpPost]
@@ -50,7 +77,7 @@ namespace sgp_api.Controllers
             return products;
         }
 
-        
+
         [Route("MeasurementUnits")]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<MeasurementUnit>>> GetMeasurementUnits()

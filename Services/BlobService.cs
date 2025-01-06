@@ -16,18 +16,18 @@ namespace sgp_api.Services
         Task<string> UploadBlobAsync(Stream fileStream, string fileName, string contentType, string containerName, string directoryName);
     }
 
-    public class BlobService: IBlobService
-	{
+    public class BlobService : IBlobService
+    {
         private readonly IConfiguration _configuration;
-		public BlobService(IConfiguration configuration)
-		{
+        public BlobService(IConfiguration configuration)
+        {
             _configuration = configuration;
-		}
+        }
 
         public async Task<string> UploadBlobAsync(Stream fileStream, string fileName, string contentType, string containerName, string directoryName)
         {
             var connString = _configuration["AzureStorage:ConnectionString"];
-            
+
 
             var blobServiceClient = new BlobServiceClient(connString);
             var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
@@ -63,7 +63,7 @@ namespace sgp_api.Services
 
             }
 
-            
+
 
 
 
@@ -134,9 +134,6 @@ namespace sgp_api.Services
             }
         }
 
-
-
-
         public async Task<byte[]> GetBlobAsync(string containerName, string blobName)
         {
             var blobServiceClient = new BlobServiceClient(_configuration["AzureStorage:ConnectionString"]);
@@ -150,6 +147,56 @@ namespace sgp_api.Services
                 return memoryStream.ToArray();
             }
         }
+
+        public async Task<List<string>> CleanupUnusedProductImagesAsync(HashSet<string> existingProductIds, bool simulateOnly = false)
+        {
+            var connString = _configuration["AzureStorage:ConnectionString"];
+            var containerName = "product-images";
+
+            var blobServiceClient = new BlobServiceClient(connString);
+            var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
+
+            Console.WriteLine("IDs de productos existentes en la BD: " + string.Join(", ", existingProductIds));
+
+            List<string> deletedFolders = new List<string>();
+
+            // Obtener las carpetas en Azure Blob Storage
+            await foreach (BlobHierarchyItem blobItem in containerClient.GetBlobsByHierarchyAsync(BlobTraits.None, BlobStates.None, "/"))
+            {
+                if (blobItem.IsPrefix) // Verifica si es una carpeta
+                {
+                    string folderName = blobItem.Prefix.TrimEnd('/');
+
+                    if (!existingProductIds.Contains(folderName))
+                    {
+                        deletedFolders.Add(folderName);
+
+                        if (!simulateOnly)
+                        {
+                            Console.WriteLine($"Eliminando carpeta {folderName}...");
+                            await DeleteFolderAsync(containerClient, folderName);
+                        }
+                    }
+                }
+            }
+
+            return deletedFolders;
+        }
+
+        private async Task DeleteFolderAsync(BlobContainerClient containerClient, string folderName)
+        {
+            await foreach (BlobItem blobItem in containerClient.GetBlobsAsync(prefix: folderName + "/"))
+            {
+                var blobClient = containerClient.GetBlobClient(blobItem.Name);
+                await blobClient.DeleteIfExistsAsync();
+            }
+
+            Console.WriteLine($"Carpeta {folderName} eliminada correctamente.");
+        }
+
+
+
+
     }
 }
 
