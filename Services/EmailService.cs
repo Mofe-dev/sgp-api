@@ -1,4 +1,6 @@
-﻿using MailKit.Net.Smtp;
+﻿using Azure;
+using Azure.Communication.Email;
+using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
 
@@ -8,16 +10,19 @@ namespace sgp_api.Services
     {
         Task SendWelcomeEmailAsync(string email, string displayName, string password);
         Task SendOrderApprovalEmailAsync(string email, string displayName, string orderNumber, byte[] pdfAttachment);
-
+        Task SendEmailAsync(string to, string subject, string body);
     }
 
     public class EmailService : IEmailService
     {
+        private readonly EmailClient _emailClient;
         private readonly IConfiguration _configuration;
 
         public EmailService(IConfiguration configuration)
         {
             _configuration = configuration;
+            var connectionString = _configuration["AzureCommunicationServices:ConnectionString"];
+            _emailClient = new EmailClient(connectionString);
         }
 
         // Nuevo método para enviar el correo con el PDF adjunto
@@ -76,6 +81,43 @@ namespace sgp_api.Services
             await client.AuthenticateAsync(smtpUser, smtpPass);
             await client.SendAsync(message);
             await client.DisconnectAsync(true);
+        }
+
+        public async Task SendEmailAsync(string to, string subject, string body)
+        {
+            var htmlBody = $@"
+    <div style='font-family: Arial, sans-serif; max-width:600px; margin:auto; border:1px solid #eee; border-radius:8px; overflow:hidden;'>
+        <div style='background:#2d3e50; padding:20px; text-align:center;'>
+            <img src='https://tudominio.com/logo.png' alt='Logo' style='height:60px; margin-bottom:10px;'/>
+            <h2 style='color:#fff; margin:0;'>{subject}</h2>
+        </div>
+        <div style='padding:24px; background:#fff;'>
+            <p style='font-size:16px;'>{body}</p>
+        </div>
+        <div style='background:#f5f5f5; padding:16px; text-align:center; font-size:13px; color:#888;'>
+            <p>SGP APP | <a href='https://tudominio.com' style='color:#2d3e50;'>Visitar sitio</a></p>
+            <p>
+                <a href='https://facebook.com/tupagina'>Facebook</a> |
+                <a href='https://wa.me/123456789'>WhatsApp</a>
+            </p>
+        </div>
+    </div>
+    ";
+
+            var emailContent = new EmailContent(subject)
+            {
+                PlainText = body,
+                Html = htmlBody
+            };
+
+            var emailMessage = new EmailMessage(
+                senderAddress: "DoNotReply@appforge.cloud",
+                content: emailContent,
+                recipients: new EmailRecipients(new[] { new EmailAddress(to) })
+            );
+
+            await _emailClient.SendAsync(WaitUntil.Completed, emailMessage);
+
         }
     }
 }
