@@ -85,24 +85,14 @@ namespace sgp_api.Services
 
         public async Task SendEmailAsync(string to, string subject, string body)
         {
-            var htmlBody = $@"
-    <div style='font-family: Arial, sans-serif; max-width:600px; margin:auto; border:1px solid #eee; border-radius:8px; overflow:hidden;'>
-        <div style='background:#2d3e50; padding:20px; text-align:center;'>
-            <img src='https://tudominio.com/logo.png' alt='Logo' style='height:60px; margin-bottom:10px;'/>
-            <h2 style='color:#fff; margin:0;'>{subject}</h2>
-        </div>
-        <div style='padding:24px; background:#fff;'>
-            <p style='font-size:16px;'>{body}</p>
-        </div>
-        <div style='background:#f5f5f5; padding:16px; text-align:center; font-size:13px; color:#888;'>
-            <p>SGP APP | <a href='https://tudominio.com' style='color:#2d3e50;'>Visitar sitio</a></p>
-            <p>
-                <a href='https://facebook.com/tupagina'>Facebook</a> |
-                <a href='https://wa.me/123456789'>WhatsApp</a>
-            </p>
-        </div>
-    </div>
-    ";
+            // Leer plantilla HTML desde archivo
+            var templatePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "EmailTemplates", "GeneralTemplate.html");
+            string htmlTemplate = await File.ReadAllTextAsync(templatePath);
+            // Limpiar subject y body
+            subject = subject?.Trim() ?? string.Empty;
+            body = body?.Trim() ?? string.Empty;
+            // Reemplazo clásico para máxima compatibilidad
+            var htmlBody = htmlTemplate.Replace("{{subject}}", subject).Replace("{{body}}", body);
 
             var emailContent = new EmailContent(subject)
             {
@@ -113,7 +103,7 @@ namespace sgp_api.Services
             var emailMessage = new EmailMessage(
                 senderAddress: "DoNotReply@appforge.cloud",
                 content: emailContent,
-                recipients: new EmailRecipients(new[] { new EmailAddress(to) })
+                recipients: new EmailRecipients([new EmailAddress(to)])
             );
 
             await _emailClient.SendAsync(WaitUntil.Completed, emailMessage);
