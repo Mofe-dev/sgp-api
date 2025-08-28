@@ -10,47 +10,36 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace sgp_api.Controllers
 {
-	[Route("api/[controller]")]
-	[ApiController]
-	public class PurchaseController: ControllerBase
-	{
-		private readonly ApplicationDbContext _context;
-		private readonly PurchaseService _purchaseService;
-        private readonly ILogger<PurchaseController> _logger;
-        private readonly IHubContext<NotificationHub> _hubContext;
-        private readonly PdfService _pdfService;
-        private readonly IEmailService _emailService;
-        private readonly BlobService _blobService;
+    [Route("api/[controller]")]
+    [ApiController]
+    public class PurchaseController(ApplicationDbContext context, BlobService blobService, PurchaseService purchaseService, ILogger<PurchaseController> logger, IHubContext<NotificationHub> hubContext, PdfService pdfService, IEmailService emailService) : ControllerBase
+    {
+        private readonly ApplicationDbContext _context = context;
+        private readonly PurchaseService _purchaseService = purchaseService;
+        private readonly ILogger<PurchaseController> _logger = logger;
+        private readonly IHubContext<NotificationHub> _hubContext = hubContext;
+        private readonly PdfService _pdfService = pdfService;
+        private readonly IEmailService _emailService = emailService;
+        private readonly BlobService _blobService = blobService;
 
-        public PurchaseController(ApplicationDbContext context, BlobService blobService, PurchaseService purchaseService, ILogger<PurchaseController> logger, IHubContext<NotificationHub> hubContext, PdfService pdfService, IEmailService emailService)
-		{
-			_context = context;
-			_purchaseService = purchaseService;
-            _logger = logger;
-            _hubContext = hubContext;
-            _pdfService = pdfService;
-            _emailService = emailService;
-            _blobService = blobService;
-        }
+        [Route("Search")]
+        [HttpPost]
+        public async Task<ActionResult<IEnumerable<PurchaseOrder>>> SearchPurchaseOrders([FromBody] SearchPurchaseOrderDto searchDto)
+        {
+            var pOrders = await _purchaseService.SearchPurchaseOrdersAsync(searchDto);
 
-		[Route("Search")]
-		[HttpPost]
-		public async Task<ActionResult<IEnumerable<PurchaseOrder>>> SearchPurchaseOrders([FromBody] SearchPurchaseOrderDto searchDto)
-		{
-			var pOrders = await _purchaseService.SearchPurchaseOrdersAsync(searchDto);
-
-			return Ok(pOrders);
+            return Ok(pOrders);
 
         }
 
-		[Route("GetPurchaseStatus")]
-		[HttpGet]
-		public async Task<ActionResult<IEnumerable<PurchaseStatus>>> GetPurchaseStatus()
-		{
-			var pStatus = await _context.PurchaseStatuses.ToListAsync();
+        [Route("GetPurchaseStatus")]
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<PurchaseStatus>>> GetPurchaseStatus()
+        {
+            var pStatus = await _context.PurchaseStatuses.ToListAsync();
 
-			return pStatus;
-		}
+            return pStatus;
+        }
 
         [HttpPost]
         public async Task<ActionResult> PostOrder([FromBody] PurchaseOrder order)
@@ -196,7 +185,8 @@ namespace sgp_api.Controllers
             if (lastInvoice == null)
             {
                 balance = purchaseOrder.Amount;
-            }else
+            }
+            else
             {
                 balance = lastInvoice.Balance;
             }
@@ -291,7 +281,8 @@ namespace sgp_api.Controllers
                     return StatusCode(500, new { message = "Failed to retrieve order details." });
                 }
 
-                var message = "";
+                var message = "Order approved without email sent successfully.";
+
 
                 if (orderDetails.ProviderEmail?.Length > 0)
                 {
@@ -312,12 +303,17 @@ namespace sgp_api.Controllers
                     // Enviar el correo con el PDF adjunto
                     try
                     {
-                        await _emailService.SendOrderApprovalEmailAsync(
+                        var response = await _emailService.SendOrderApprovalEmailAsync(
                             orderDetails.ProviderEmail,
                             orderDetails.ProviderName,
                             updatedOrder.OrderNumber,
                             pdfAttachment
                         );
+                        if (response is not OkResult)
+                        {
+                            _logger.LogWarning($"Failed to send approval email for OrderNumber {updatedOrder.OrderNumber}.");
+                            return StatusCode(500, new { message = "Failed to send approval email." });
+                        }
                     }
                     catch (Exception emailEx)
                     {
@@ -328,12 +324,9 @@ namespace sgp_api.Controllers
                     message = "Order approved and email sent successfully.";
                 }
 
-
-                message = "Order approved without email sent successfully.";
-
                 _logger.LogInformation($"Order {updatedOrder.OrderNumber} approved and email sent successfully.");
                 return Ok(new { message, orderNumber = updatedOrder.OrderNumber });
-            
+
             }
             catch (Exception ex)
             {
