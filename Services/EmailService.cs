@@ -2,6 +2,7 @@
 using Azure.Communication.Email;
 using MailKit.Net.Smtp;
 using MailKit.Security;
+using Microsoft.AspNetCore.Mvc;
 using MimeKit;
 
 namespace sgp_api.Services
@@ -9,7 +10,7 @@ namespace sgp_api.Services
     public interface IEmailService
     {
         Task SendWelcomeEmailAsync(string email, string displayName, string password);
-        Task SendOrderApprovalEmailAsync(string email, string displayName, string orderNumber, byte[] pdfAttachment);
+        Task<ActionResult> SendOrderApprovalEmailAsync(string email, string displayName, string orderNumber, byte[] pdfAttachment);
         Task SendEmailAsync(string to, string subject, string body);
     }
 
@@ -25,41 +26,59 @@ namespace sgp_api.Services
             _emailClient = new EmailClient(connectionString);
         }
 
-        // Nuevo método para enviar el correo con el PDF adjunto
-        public async Task SendOrderApprovalEmailAsync(string email, string displayName, string orderNumber, byte[] pdfAttachment)
+        private async Task<string> GetHtmlBodyAsync(string subject, string body)
         {
-            var message = new MimeMessage();
-            message.From.Add(new MailboxAddress("SGP APP", "felrichdev@gmail.com"));
-            message.To.Add(new MailboxAddress(displayName, email));
-            message.Subject = $"Aprobación de Orden #{orderNumber}";
+            var templatePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "EmailTemplates", "GeneralTemplate.html");
+            string htmlTemplate = await File.ReadAllTextAsync(templatePath);
+            subject = subject?.Trim() ?? string.Empty;
+            body = body?.Trim() ?? string.Empty;
+            return htmlTemplate.Replace("{{subject}}", subject).Replace("{{body}}", body);
+        }
 
-            var bodyBuilder = new BodyBuilder
+        // Nuevo método para enviar el correo con el PDF adjunto
+        public async Task<ActionResult> SendOrderApprovalEmailAsync(string email, string displayName, string orderNumber, byte[] pdfAttachment)
+        {
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(displayName) || string.IsNullOrWhiteSpace(orderNumber) || pdfAttachment == null)
+                return new BadRequestResult();
+
+            var subject = "Orden aprobada";
+            var body = $"Estimado {displayName},\n\nSu orden de compra #{orderNumber} ha sido aprobada.\nAdjunto encontrará el detalle de la orden en formato PDF.";
+            var htmlBody = await GetHtmlBodyAsync(subject, body);
+
+            var sender = _configuration["Email:Sender"] ?? "DoNotReply@appforge.cloud";
+            var emailContent = new EmailContent(subject)
             {
-                TextBody = $"Estimado {displayName},\n\nSu orden de compra #{orderNumber} ha sido aprobada.\nAdjunto encontrará el detalle de la orden en formato PDF.",
-                HtmlBody = $"<strong>Estimado {displayName},</strong><br><br>Su orden de compra <strong>#{orderNumber}</strong> ha sido aprobada.<br>Adjunto encontrará el detalle de la orden en formato PDF."
+                PlainText = body,
+                Html = htmlBody
             };
 
-            // Agregar el archivo PDF como adjunto
-            bodyBuilder.Attachments.Add($"Orden-{orderNumber}.pdf", pdfAttachment, new ContentType("application", "pdf"));
-
-            message.Body = bodyBuilder.ToMessageBody();
-
-            using var client = new SmtpClient();
-            var smtpServer = _configuration["Smtp:Server"];
-            var smtpPort = int.Parse(_configuration["Smtp:Port"]);
-            var smtpUser = _configuration["Smtp:User"];
-            var smtpPass = _configuration["Smtp:Pass"];
-
-            await client.ConnectAsync(smtpServer, smtpPort, SecureSocketOptions.StartTls);
-            await client.AuthenticateAsync(smtpUser, smtpPass);
-            await client.SendAsync(message);
-            await client.DisconnectAsync(true);
+            var emailMessage = new EmailMessage(
+                senderAddress: sender,
+                content: emailContent,
+                recipients: new EmailRecipients([new EmailAddress(email)])
+            );
+            var attachments = new EmailAttachment($"Orden-{orderNumber}.pdf", "application/pdf", new BinaryData(pdfAttachment));
+            emailMessage.Attachments.Add(attachments);
+            try
+            {
+                await _emailClient.SendAsync(WaitUntil.Completed, emailMessage);
+                return new OkResult();
+            }
+            catch (Exception ex)
+            {
+                // Aquí podrías loguear el error con un logger
+                return new ObjectResult($"Error enviando correo: {ex.Message}") { StatusCode = StatusCodes.Status500InternalServerError };
+            }
         }
 
         public async Task SendWelcomeEmailAsync(string email, string displayName, string password)
         {
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(displayName) || string.IsNullOrWhiteSpace(password))
+                return;
+
             var message = new MimeMessage();
-            message.From.Add(new MailboxAddress("SGP APP", "mwolfy@outlook.com"));
+            var sender = _configuration["Email:Sender"] ?? "mwolfy@outlook.com";
+            message.From.Add(new MailboxAddress("SGP APP", sender));
             message.To.Add(new MailboxAddress(displayName, email));
             message.Subject = "Welcome to Our Service";
 
@@ -77,33 +96,24 @@ namespace sgp_api.Services
             var smtpUser = _configuration["Smtp:User"];
             var smtpPass = _configuration["Smtp:Pass"];
 
-            await client.ConnectAsync(smtpServer, smtpPort, SecureSocketOptions.StartTls);
-            await client.AuthenticateAsync(smtpUser, smtpPass);
-            await client.SendAsync(message);
-            await client.DisconnectAsync(true);
+            try
+            {
+                await client.ConnectAsync(smtpServer, smtpPort, SecureSocketOptions.StartTls);
+                await client.AuthenticateAsync(smtpUser, smtpPass);
+                await client.SendAsync(message);
+                await client.DisconnectAsync(true);
+            }
+            catch (Exception ex)
+            {
+                // Aquí podrías loguear el error con un logger
+            }
         }
 
         public async Task SendEmailAsync(string to, string subject, string body)
         {
-            var htmlBody = $@"
-    <div style='font-family: Arial, sans-serif; max-width:600px; margin:auto; border:1px solid #eee; border-radius:8px; overflow:hidden;'>
-        <div style='background:#2d3e50; padding:20px; text-align:center;'>
-            <img src='https://tudominio.com/logo.png' alt='Logo' style='height:60px; margin-bottom:10px;'/>
-            <h2 style='color:#fff; margin:0;'>{subject}</h2>
-        </div>
-        <div style='padding:24px; background:#fff;'>
-            <p style='font-size:16px;'>{body}</p>
-        </div>
-        <div style='background:#f5f5f5; padding:16px; text-align:center; font-size:13px; color:#888;'>
-            <p>SGP APP | <a href='https://tudominio.com' style='color:#2d3e50;'>Visitar sitio</a></p>
-            <p>
-                <a href='https://facebook.com/tupagina'>Facebook</a> |
-                <a href='https://wa.me/123456789'>WhatsApp</a>
-            </p>
-        </div>
-    </div>
-    ";
-
+            if (string.IsNullOrWhiteSpace(to)) return;
+            var htmlBody = await GetHtmlBodyAsync(subject, body);
+            var sender = _configuration["Email:Sender"] ?? "DoNotReply@appforge.cloud";
             var emailContent = new EmailContent(subject)
             {
                 PlainText = body,
@@ -111,13 +121,12 @@ namespace sgp_api.Services
             };
 
             var emailMessage = new EmailMessage(
-                senderAddress: "DoNotReply@appforge.cloud",
+                senderAddress: sender,
                 content: emailContent,
-                recipients: new EmailRecipients(new[] { new EmailAddress(to) })
+                recipients: new EmailRecipients([new EmailAddress(to)])
             );
 
             await _emailClient.SendAsync(WaitUntil.Completed, emailMessage);
-
         }
     }
 }
