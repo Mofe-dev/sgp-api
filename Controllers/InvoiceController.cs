@@ -9,29 +9,29 @@ namespace sgp_api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class InvoiceController: ControllerBase
-	{
-		private readonly ApplicationDbContext _context;
-		private readonly InvoiceServices _invoiceService;
+    public class InvoiceController : ControllerBase
+    {
+        private readonly ApplicationDbContext _context;
+        private readonly InvoiceServices _invoiceService;
         private readonly BlobService _blobService;
         public InvoiceController(ApplicationDbContext context, InvoiceServices invoiceService, BlobService blobService)
-		{
-			_context = context;
-			_invoiceService = invoiceService;
+        {
+            _context = context;
+            _invoiceService = invoiceService;
             _blobService = blobService;
-		}
+        }
 
-		[Route("InvoiceStatus")]
-		[HttpGet]
-		public async Task<ActionResult<IEnumerable<InvoiceStatus>>> GetInvoiceStatus()
-		{
-			var invoiceStatus = await _context.InvoiceStatuses.ToListAsync();
-			return invoiceStatus;
-		}
+        [Route("InvoiceStatus")]
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<InvoiceStatus>>> GetInvoiceStatus()
+        {
+            var invoiceStatus = await _context.InvoiceStatuses.ToListAsync();
+            return invoiceStatus;
+        }
 
         [Route("Search")]
         [HttpPost]
-        public async Task<ActionResult<IEnumerable<Invoice>>> SearchInvoices([FromBody]  SearchInvoiceDto searchDto)
+        public async Task<ActionResult<IEnumerable<Invoice>>> SearchInvoices([FromBody] SearchInvoiceDto searchDto)
         {
             var invoices = await _invoiceService.SearchInvoiceAsync(searchDto);
 
@@ -44,6 +44,7 @@ namespace sgp_api.Controllers
         {
             // Paso 1: Validar que la orden de compra exista
             var order = await _context.PurchaseOrders
+                .Include(o => o.Invoices)
                 .FirstOrDefaultAsync(o => o.PurchaseOrderId == invoiceDto.PurchaseOrderId);
 
             if (order == null)
@@ -96,7 +97,7 @@ namespace sgp_api.Controllers
             _context.Invoices.Add(invoice);
 
             // Actualizar el balance de la orden y guardar cambios
-            
+
             await _context.SaveChangesAsync();
 
             // Paso 4: Procesar y guardar los archivos en Blob Storage
@@ -307,7 +308,7 @@ namespace sgp_api.Controllers
             return Ok(new { message = "Archivo eliminado exitosamente." });
         }
 
-        
+
 
 
 
