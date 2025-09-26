@@ -45,7 +45,7 @@ namespace sgp_api.Services
             var body = $"Estimado {displayName},\n\nSu orden de compra #{orderNumber} ha sido aprobada.\nAdjunto encontrará el detalle de la orden en formato PDF.";
             var htmlBody = await GetHtmlBodyAsync(subject, body);
 
-            var sender = _configuration["Email:Sender"] ?? "DoNotReply@appforge.cloud";
+            var sender = _configuration["Email:Sender"] ?? "DoNotReply@vvecm.cloud";
             var emailContent = new EmailContent(subject)
             {
                 PlainText = body,
@@ -113,7 +113,7 @@ namespace sgp_api.Services
         {
             if (string.IsNullOrWhiteSpace(to)) return;
             var htmlBody = await GetHtmlBodyAsync(subject, body);
-            var sender = _configuration["Email:Sender"] ?? "DoNotReply@appforge.cloud";
+            var sender = _configuration["Email:Sender"] ?? "DoNotReply@vvecm.cloud";
             var emailContent = new EmailContent(subject)
             {
                 PlainText = body,
