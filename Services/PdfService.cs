@@ -14,7 +14,7 @@ namespace sgp_api.Services
 
             try
             {
-                
+
 
                 // Definir el formato de moneda que se quiere usar
                 var currencyFormat = new CultureInfo("en-US"); // Para $19.99, como se usa en EE. UU.
@@ -110,7 +110,7 @@ namespace sgp_api.Services
 
                                     foreach (var product in orderDetails.Products)
                                     {
-                                        table.Cell().Text(product.Description).FontSize(10); ;
+                                        table.Cell().Text(product.ProductName).FontSize(10); ;
                                         table.Cell().Text(product.Quantity.ToString()).FontSize(10).AlignCenter(); ;
                                         table.Cell().Text(product.UnitName.ToString()).FontSize(10).AlignCenter(); ;
                                         table.Cell().Text(product.Price.ToString("C", currencyFormat)).FontSize(10).AlignCenter(); ;
@@ -170,7 +170,7 @@ namespace sgp_api.Services
 
             }
 
-            
+
         }
     }
 }
