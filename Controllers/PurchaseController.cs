@@ -128,8 +128,8 @@ namespace sgp_api.Controllers
                 // Enviar notificación a los administradores
                 string notificationMessage = $"Orden registrada - {order.Provider.ProviderName}, a las {DateTime.Now.ToShortTimeString()}";
 
-                await _hubContext.Clients.Group("Admin").SendAsync("ReceiveNotification", notificationMessage);
-                _logger.LogInformation($"Notificación enviada a los administradores: {notificationMessage}");
+                await _hubContext.Clients.Group("Supervisor").SendAsync("ReceiveNotification", notificationMessage);
+                _logger.LogInformation($"Notificación enviada a los supervisores: {notificationMessage}");
 
                 // Enviar actualización al dashboard
                 //await _hubContext.Clients.All.SendAsync("ReceiveOrderUpdate", purchaseOrderDto);
