@@ -76,7 +76,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("CorsPolicy", builder =>
     {
-        builder.WithOrigins("http://localhost:3000", "https://sgp-felrichdev.azurewebsites.net", "https://sgp-app.vercel.app", "https://api.sgp.vvecm.cloud", "https://app.sgp.vvecm.cloud") // La URL de tu cliente Next.js
+        builder.WithOrigins("http://localhost:3000", "https://sgp-felrichdev.azurewebsites.net", "https://sgp-app.vercel.app", "https://api.sgp.vvecm.cloud", "https://api.pre.sgp.vvecm.cloud", "https://app.sgp.vvecm.cloud", "https://app.pre.sgp.vvecm.cloud") // La URL de tu cliente Next.js
                .AllowAnyMethod()
                .AllowAnyHeader()
                .AllowCredentials();
