@@ -10,6 +10,3 @@ sgp_api.csproj.user
 .env.local
 .env.*.local
 
-# Connection strings
-**/appsettings.json
-!**/appsettings.Example.json
